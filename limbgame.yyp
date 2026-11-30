@@ -182,6 +182,12 @@
     },
     {
       "id": {
+        "name": "obj_limb",
+        "path": "objects/obj_limb/obj_limb.yy"
+      }
+    },
+    {
+      "id": {
         "name": "obj_player",
         "path": "objects/obj_player/obj_player.yy"
       }
@@ -346,6 +352,24 @@
       "id": {
         "name": "spr_jaws_plant_3",
         "path": "sprites/spr_jaws_plant_3/spr_jaws_plant_3.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_limb_foot",
+        "path": "sprites/spr_limb_foot/spr_limb_foot.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_limb_hand",
+        "path": "sprites/spr_limb_hand/spr_limb_hand.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "spr_limb_head",
+        "path": "sprites/spr_limb_head/spr_limb_head.yy"
       }
     },
     {

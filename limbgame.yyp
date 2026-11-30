@@ -53,6 +53,8 @@
     {"id":{"name":"rm_room_1","path":"rooms/rm_room_1/rm_room_1.yy",},},
     {"id":{"name":"scr_limbs","path":"scripts/scr_limbs/scr_limbs.yy",},},
     {"id":{"name":"scr_utility","path":"scripts/scr_utility/scr_utility.yy",},},
+    {"id":{"name":"spr_arm_default","path":"sprites/spr_arm_default/spr_arm_default.yy",},},
+    {"id":{"name":"spr_arm_gun","path":"sprites/spr_arm_gun/spr_arm_gun.yy",},},
     {"id":{"name":"spr_arm_tentacle","path":"sprites/spr_arm_tentacle/spr_arm_tentacle.yy",},},
     {"id":{"name":"spr_arm_wizard_arm","path":"sprites/spr_arm_wizard_arm/spr_arm_wizard_arm.yy",},},
     {"id":{"name":"spr_arm_wizard_fire","path":"sprites/spr_arm_wizard_fire/spr_arm_wizard_fire.yy",},},

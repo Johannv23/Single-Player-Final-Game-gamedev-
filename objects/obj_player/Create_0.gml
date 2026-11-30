@@ -39,3 +39,6 @@ hand_r = add_limb("hand", 17, -1, 1);
 foot_l = add_limb("foot", -7, 13, -1);
 foot_r = add_limb("foot", 7, 13, 1);
 
+
+//limb prototype (no body visuals yet)
+limbs_init(self);

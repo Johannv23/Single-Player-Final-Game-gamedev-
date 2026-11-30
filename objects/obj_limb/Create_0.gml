@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // A limb is its own object that follows a slot on the player, so it looks like part of one body
 // but is separate: it can punch, be swapped, or later get its own behaviour.

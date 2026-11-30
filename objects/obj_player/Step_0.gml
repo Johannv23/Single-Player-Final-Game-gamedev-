@@ -32,6 +32,29 @@ vsp = approach(vsp, iy * max_speed, (iy != 0) ? accel : fric);
 
 move_collide();
 
+// face left / right from horizontal input (limbs mirror their slots)
+if (ix != 0) { side = sign(ix); }
+walk_t += point_distance(0, 0, hsp, vsp) * 0.12;
+idle_t += 0.05;
+
+// ---- punch: J, space or left click, toward the mouse. Hands alternate. ----
+if (punch_cd > 0) punch_cd -= 1;
+var want_punch = keyboard_check_pressed(ord("J")) || keyboard_check_pressed(vk_space) || mouse_check_button_pressed(mb_left);
+if (want_punch && punch_cd <= 0) {
+    var aim = point_direction(x, y, mouse_x, mouse_y);
+    if (!(mouse_check_button_pressed(mb_left)) && len > 0) aim = point_direction(0, 0, ix, iy);   // keys punch the way you walk
+    var h = (next_hand == 0) ? hand_l : hand_r;
+    if (!h.is_punching()) {
+        h.start_punch(aim);
+        next_hand = 1 - next_hand;
+        punch_cd = 14;
+        var ax = lengthdir_x(1, aim);
+        if (ax < -0.1) side = -1;
+        else if (ax > 0.1) side = 1;
+    }
+}
+side_face = side;
+
 if (invuln > 0) invuln -= 1;
 if (hurt_flash > 0) hurt_flash -= 1;
 depth = -bbox_bottom;       // walk behind tall props, in front of short ones

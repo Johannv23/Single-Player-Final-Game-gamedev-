@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // shadow on the ground. No torso is drawn: the head, hands and feet are obj_limb instances.
 draw_set_color(c_black);

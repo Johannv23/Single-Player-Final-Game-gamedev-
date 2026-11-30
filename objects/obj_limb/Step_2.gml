@@ -9,7 +9,7 @@ var sy = owner.y + slot_y;
 // idle / walk motion: feet swing opposite each other, hands swing opposite the feet, head bobs
 var sp = point_distance(0, 0, owner.hsp, owner.vsp);
 var cyc = owner.walk_t;
-if (kind == "foot") {
+if (kind == "leg") {
     sx += sin(cyc) * side * 5 * (sp / owner.max_speed);
     sy -= max(0, cos(cyc) * side) * 3 * (sp / owner.max_speed);
 } else if (kind == "hand") {
@@ -20,7 +20,7 @@ if (kind == "foot") {
 }
 
 shoulder_x = owner.x + slot_x * 0.5 * owner.side;
-shoulder_y = owner.y + (kind == "foot" ? 6 : -6);
+shoulder_y = owner.y + (kind == "leg" ? 6 : -6);
 
 if (state == "rest") {
     x = lerp(x, sx, follow);
@@ -59,6 +59,6 @@ if (state == "rest") {
 
 // the head is drawn over the hands, feet behind everything
 if (kind == "head") depth = owner.depth - 2;
-else if (kind == "foot") depth = owner.depth + 1;
+else if (kind == "leg") depth = owner.depth + 1;
 else depth = owner.depth - 1;
 if (state == "punch") depth = owner.depth - 3;

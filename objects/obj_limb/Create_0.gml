@@ -2,7 +2,8 @@
 
 // A limb is its own object that follows a slot on the player, so it looks like part of one body
 // but is separate: it can punch, be swapped, or later get its own behaviour.
-// obj_player sets these before Create: owner, kind ("head" / "hand" / "foot"), slot_x, slot_y, side (-1 left, 1 right)
+// Parent of obj_limb_head / _hand_l / _hand_r / _leg_l / _leg_r. obj_player passes {owner: id} when it creates them;
+// each child sets kind ("head" / "hand" / "leg"), slot_x, slot_y, side (-1 left, 1 right) and its sprite in its own Create.
 if (!variable_instance_exists(id, "owner")) owner = noone;
 if (!variable_instance_exists(id, "kind")) kind = "hand";
 if (!variable_instance_exists(id, "slot_x")) slot_x = 0;
@@ -38,8 +39,7 @@ function is_punching() {
     return state == "punch";
 }
 
-if (sprite_index == spr_limb_hand) {
-    if (kind == "head") sprite_index = spr_limb_head;
-    else if (kind == "foot") sprite_index = spr_limb_foot;
+// children call this at the end of their Create to start on their slot
+function snap_to_slot() {
+    if (instance_exists(owner)) { x = owner.x + slot_x * owner.side; y = owner.y + slot_y; }
 }
-if (instance_exists(owner)) { x = owner.x + slot_x; y = owner.y + slot_y; }

@@ -1,6 +1,6 @@
 {
   "$GMSprite": "v2",
-  "%Name": "spr_limb_foot",
+  "%Name": "spr_limb_leg",
   "bboxMode": 0,
   "bbox_bottom": 7,
   "bbox_left": 0,
@@ -38,7 +38,7 @@
       "visible": true
     }
   ],
-  "name": "spr_limb_foot",
+  "name": "spr_limb_leg",
   "nineSlice": null,
   "origin": 4,
   "parent": {
@@ -50,7 +50,7 @@
   "resourceVersion": "2.0",
   "sequence": {
     "$GMSequence": "v1",
-    "%Name": "spr_limb_foot",
+    "%Name": "spr_limb_leg",
     "autoRecord": true,
     "backdropHeight": 768,
     "backdropImageOpacity": 0.5,
@@ -74,7 +74,7 @@
       "resourceType": "KeyframeStore<MomentsEventKeyframe>",
       "resourceVersion": "2.0"
     },
-    "name": "spr_limb_foot",
+    "name": "spr_limb_leg",
     "playback": 1,
     "playbackSpeed": 1.0,
     "playbackSpeedType": 0,
@@ -101,7 +101,7 @@
                   "$SpriteFrameKeyframe": "",
                   "Id": {
                     "name": "c358d328-ccb3-4c06-96c9-6293449dada6",
-                    "path": "sprites/spr_limb_foot/spr_limb_foot.yy"
+                    "path": "sprites/spr_limb_leg/spr_limb_leg.yy"
                   },
                   "resourceType": "SpriteFrameKeyframe",
                   "resourceVersion": "2.0"

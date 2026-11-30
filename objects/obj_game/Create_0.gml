@@ -33,3 +33,5 @@ cleared = false;
 
 // lighting overlay (created last)
 instance_create_depth(0, 0, -15000, obj_lighting);
+
+instance_create_depth(0, 0, -9999, obj_crosshair);

@@ -36,6 +36,7 @@
   "name":"limbgame",
   "resources":[
     {"id":{"name":"obj_block","path":"objects/obj_block/obj_block.yy",},},
+    {"id":{"name":"obj_crosshair","path":"objects/obj_crosshair/obj_crosshair.yy",},},
     {"id":{"name":"obj_door","path":"objects/obj_door/obj_door.yy",},},
     {"id":{"name":"obj_enemy_fire","path":"objects/obj_enemy_fire/obj_enemy_fire.yy",},},
     {"id":{"name":"obj_enemy_water","path":"objects/obj_enemy_water/obj_enemy_water.yy",},},
@@ -66,6 +67,7 @@
     {"id":{"name":"spr_bones_8","path":"sprites/spr_bones_8/spr_bones_8.yy",},},
     {"id":{"name":"spr_bones_9","path":"sprites/spr_bones_9/spr_bones_9.yy",},},
     {"id":{"name":"spr_box","path":"sprites/spr_box/spr_box.yy",},},
+    {"id":{"name":"spr_crosshair","path":"sprites/spr_crosshair/spr_crosshair.yy",},},
     {"id":{"name":"spr_enemy_box","path":"sprites/spr_enemy_box/spr_enemy_box.yy",},},
     {"id":{"name":"spr_eye_plant_1","path":"sprites/spr_eye_plant_1/spr_eye_plant_1.yy",},},
     {"id":{"name":"spr_eye_plant_2","path":"sprites/spr_eye_plant_2/spr_eye_plant_2.yy",},},
@@ -126,6 +128,7 @@
     {"id":{"name":"spr_veins_3","path":"sprites/spr_veins_3/spr_veins_3.yy",},},
     {"id":{"name":"spr_veins_4","path":"sprites/spr_veins_4/spr_veins_4.yy",},},
     {"id":{"name":"spr_wall","path":"sprites/spr_wall/spr_wall.yy",},},
+    {"id":{"name":"Sprite77","path":"sprites/Sprite77/Sprite77.yy",},},
     {"id":{"name":"ts_cursed","path":"tilesets/ts_cursed/ts_cursed.yy",},},
     {"id":{"name":"ts_details","path":"tilesets/ts_details/ts_details.yy",},},
     {"id":{"name":"ts_spots","path":"tilesets/ts_spots/ts_spots.yy",},},

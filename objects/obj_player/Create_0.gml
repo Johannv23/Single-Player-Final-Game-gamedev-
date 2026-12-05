@@ -20,13 +20,13 @@ hurt_flash = 0;
 // the 32x32 box is only the collision mask: the character has no torso, so it is not drawn
 mask_index = spr_box;
 
-// ---- limbs (head, left/right hand, left/right leg) ----
+// ---- limbs (head, left/right arm, left/right leg) ----
 side = 1;               // 1 = facing right, -1 = facing left: mirrors the limb slots
 side_face = 1;
 walk_t = 0;             // walk cycle clock, runs with speed
 idle_t = 0;             // slow breathing clock
 punch_cd = 0;
-next_hand = 0;          // alternate left / right hand
+next_arm = 0;          // alternate left / right hand
 limbs = [];
 function add_limb(_obj) {
     var l = instance_create_depth(x, y, depth, _obj, {owner: id});
@@ -34,8 +34,8 @@ function add_limb(_obj) {
     return l;
 }
 head   = add_limb(obj_limb_head);
-hand_l = add_limb(obj_limb_hand_l);
-hand_r = add_limb(obj_limb_hand_r);
+arm_l = add_limb(obj_limb_arm_l);
+arm_r = add_limb(obj_limb_arm_r);
 leg_l  = add_limb(obj_limb_leg_l);
 leg_r  = add_limb(obj_limb_leg_r);
 

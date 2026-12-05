@@ -1,17 +1,19 @@
 // Limb game - by Johann Varghese, Owen and team
 
-// Placeholder art: swap spr_limb_head / spr_limb_hand / spr_limb_leg for the real sprites.
-// The line from the shoulder / hip is the placeholder arm or leg (no torso is drawn).
+// Replace the sprite on each limb object (obj_limb_head / _arm_l / _arm_r / _leg_l / _leg_r) with the real art.
+// Sprites are drawn exactly as you drew them, at the limb position, with their own idle animation.
+// Arms and legs flip with the player's facing. Nothing rotates.
 var blend = c_white;
 if (instance_exists(owner) && owner.hurt_flash > 0) blend = c_red;
 
-if (kind != "head") {
-    draw_set_color(blend);
-    draw_line_width(shoulder_x, shoulder_y, x, y, 2);
-    draw_set_color(c_white);
-}
-draw_sprite_ext(sprite_index, 0, x, y, (kind == "leg") ? owner.side_face : 1, 1, 0, blend, 1);
-if (state == "punch" && global.show_hitboxes) {
+var xs = 1;
+if (kind == "arm") xs = side * owner.side * arm_scale;
+else if (kind == "leg") xs = owner.side_face;
+var ys = 1;
+if (kind == "arm") ys = arm_scale;
+draw_sprite_ext(sprite_index, image_index, x, y, xs, ys, 0, blend, 1);
+
+if (kind == "arm" && state == "punch" && global.show_hitboxes) {
     draw_set_color(c_red);
     draw_circle(x, y, 9, true);
     draw_set_color(c_white);

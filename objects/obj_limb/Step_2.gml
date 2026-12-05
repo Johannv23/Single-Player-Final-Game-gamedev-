@@ -1,32 +1,21 @@
 // Limb game - by Johann Varghese, Owen and team
 
-// End Step, so the limb follows after the player has moved this frame.
+// End Step, so the limb sits on its slot after the player has moved this frame.
 if (!instance_exists(owner)) { instance_destroy(); exit; }
 
+// slot = fixed offset from the player. It flips with the player's facing (side), so the limb is always
+// glued on the same side of the body and moves with it. No easing, no rotation.
 var sx = owner.x + slot_x * owner.side;
-var sy = owner.y + slot_y;
+var sy = owner.y + slot_y + sin(owner.idle_t) * 1;     // tiny idle bob
 
-// idle / walk motion: feet swing opposite each other, hands swing opposite the feet, head bobs
-var sp = point_distance(0, 0, owner.hsp, owner.vsp);
-var cyc = owner.walk_t;
-if (kind == "leg") {
-    sx += sin(cyc) * side * 5 * (sp / owner.max_speed);
-    sy -= max(0, cos(cyc) * side) * 3 * (sp / owner.max_speed);
-} else if (kind == "hand") {
-    sx += -sin(cyc) * side * 2.5 * (sp / owner.max_speed);
-    sy += sin(owner.idle_t) * 1;
-} else {
-    sy += abs(sin(cyc)) * -2 * (sp / owner.max_speed) + sin(owner.idle_t) * 1;
-}
-
-shoulder_x = owner.x + slot_x * 0.5 * owner.side;
-shoulder_y = owner.y + (kind == "leg" ? 6 : -6);
+shoulder_x = sx;
+shoulder_y = sy;
 
 if (state == "rest") {
-    x = lerp(x, sx, follow);
-    y = lerp(y, sy, follow);
+    x = sx;
+    y = sy;
 } else {
-    // punch: shoot out along punch_dir from the shoulder, hold a moment, then come back
+    // punch (arms only): the arm slides out along punch_dir from the shoulder, holds, then comes back
     punch_t += 1;
     var total = punch_out + punch_hold + punch_back;
     var ext;
@@ -34,10 +23,9 @@ if (state == "rest") {
     else if (punch_t <= punch_out + punch_hold) ext = 1;
     else ext = 1 - (punch_t - punch_out - punch_hold) / punch_back;
     ext = clamp(ext, 0, 1);
-    x = shoulder_x + lengthdir_x(punch_reach * ext, punch_dir);
-    y = shoulder_y + lengthdir_y(punch_reach * ext, punch_dir);
+    x = sx + lengthdir_x(punch_reach * ext, punch_dir);
+    y = sy + lengthdir_y(punch_reach * ext, punch_dir);
 
-    // only the outgoing part hurts, and each enemy is hit once per punch
     if (punch_t <= punch_out + punch_hold) {
         var hits = ds_list_create();
         collision_circle_list(x, y, 9, obj_enemy, false, true, hits, false);
@@ -54,10 +42,10 @@ if (state == "rest") {
         }
         ds_list_destroy(hits);
     }
-    if (punch_t >= total) { state = "rest"; }
+    if (punch_t >= total) state = "rest";
 }
 
-// the head is drawn over the hands, feet behind everything
+// depth: head on top, arms over the body, legs behind
 if (kind == "head") depth = owner.depth - 2;
 else if (kind == "leg") depth = owner.depth + 1;
 else depth = owner.depth - 1;

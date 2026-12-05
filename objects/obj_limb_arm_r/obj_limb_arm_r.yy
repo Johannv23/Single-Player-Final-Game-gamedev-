@@ -1,6 +1,6 @@
 {
   "$GMObject": "",
-  "%Name": "obj_limb_hand_r",
+  "%Name": "obj_limb_arm_r",
   "eventList": [
     {
       "$GMEvent": "v1",
@@ -15,7 +15,7 @@
     }
   ],
   "managed": true,
-  "name": "obj_limb_hand_r",
+  "name": "obj_limb_arm_r",
   "overriddenProperties": [],
   "parent": {
     "name": "objects",
@@ -43,8 +43,8 @@
   "resourceVersion": "2.0",
   "solid": false,
   "spriteId": {
-    "name": "spr_limb_hand",
-    "path": "sprites/spr_limb_hand/spr_limb_hand.yy"
+    "name": "spr_limb_arm",
+    "path": "sprites/spr_limb_arm/spr_limb_arm.yy"
   },
   "spriteMaskId": null,
   "visible": true

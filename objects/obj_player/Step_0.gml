@@ -7,6 +7,14 @@ if (keyboard_check_pressed(ord("P"))) {
     limb_equip(self, "arm_r", Sprite77, 1.5);
 }
 if (keyboard_check_pressed(ord("O"))) limb_unequip_all(self);      // test: back to the base character
+// test equip — Owen arm/leg sprites (remove or replace with pickups later)
+if (keyboard_check_pressed(ord("1"))) limb_equip_named(self, "arm_l", "spr_arm_default");
+if (keyboard_check_pressed(ord("2"))) limb_equip_named(self, "arm_r", "spr_arm_gun");
+if (keyboard_check_pressed(ord("3"))) limb_equip_named(self, "arm_l", "spr_arm_tentacle");
+if (keyboard_check_pressed(ord("4"))) limb_equip_named(self, "arm_r", "spr_arm_wizard_arm");
+if (keyboard_check_pressed(ord("5"))) limb_equip_named(self, "leg_l", "spr_leg_muscle");
+if (keyboard_check_pressed(ord("6"))) limb_equip_named(self, "leg_r", "spr_leg_sonic");
+if (keyboard_check_pressed(ord("7"))) limb_equip_named(self, "leg_r", "spr_wheel");
 
 //Spring (Z) overrides normal walk for short invuln arc
 if(limbs_spring_step(self)) {

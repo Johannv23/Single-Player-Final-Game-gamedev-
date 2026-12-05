@@ -2,9 +2,9 @@
   "$GMSprite":"v2",
   "%Name":"spr_magicfoot",
   "bboxMode":0,
-  "bbox_bottom":14,
-  "bbox_left":1,
-  "bbox_right":4,
+  "bbox_bottom":29,
+  "bbox_left":2,
+  "bbox_right":9,
   "bbox_top":0,
   "collisionKind":1,
   "collisionTolerance":0,
@@ -16,7 +16,7 @@
   ],
   "gridX":0,
   "gridY":0,
-  "height":16,
+  "height":32,
   "HTile":false,
   "layers":[
     {"$GMImageLayer":"","%Name":"e60b0120-c4d8-4c18-85e8-37913e32af3d","blendMode":0,"displayName":"default","isLocked":false,"name":"e60b0120-c4d8-4c18-85e8-37913e32af3d","opacity":100.0,"resourceType":"GMImageLayer","resourceVersion":"2.0","visible":true,},
@@ -86,5 +86,5 @@
   },
   "type":0,
   "VTile":false,
-  "width":16,
+  "width":32,
 }

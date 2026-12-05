@@ -88,6 +88,7 @@
     {"id":{"name":"spr_jaws_plant_3","path":"sprites/spr_jaws_plant_3/spr_jaws_plant_3.yy",},},
     {"id":{"name":"spr_leg_muscle","path":"sprites/spr_leg_muscle/spr_leg_muscle.yy",},},
     {"id":{"name":"spr_leg_sonic","path":"sprites/spr_leg_sonic/spr_leg_sonic.yy",},},
+    {"id":{"name":"spr_limb_foot","path":"sprites/spr_limb_foot/spr_limb_foot.yy",},},
     {"id":{"name":"spr_limb_hand","path":"sprites/spr_limb_hand/spr_limb_hand.yy",},},
     {"id":{"name":"spr_limb_head","path":"sprites/spr_limb_head/spr_limb_head.yy",},},
     {"id":{"name":"spr_limb_leg","path":"sprites/spr_limb_leg/spr_limb_leg.yy",},},

@@ -1,51 +1,43 @@
 {
-  "$GMObject": "",
-  "%Name": "obj_limb_leg_r",
-  "eventList": [
-    {
-      "$GMEvent": "v1",
-      "%Name": "",
-      "collisionObjectId": null,
-      "eventNum": 0,
-      "eventType": 0,
-      "isDnD": false,
-      "name": "",
-      "resourceType": "GMEvent",
-      "resourceVersion": "2.0"
-    }
+  "$GMObject":"",
+  "%Name":"obj_limb_leg_r",
+  "eventList":[
+    {"$GMEvent":"v1","%Name":"","collisionObjectId":null,"eventNum":0,"eventType":0,"isDnD":false,"name":"","resourceType":"GMEvent","resourceVersion":"2.0",},
+    {"$GMEvent":"v1","%Name":"","collisionObjectId":null,"eventNum":2,"eventType":3,"isDnD":false,"name":"","resourceType":"GMEvent","resourceVersion":"2.0",},
+    {"$GMEvent":"v1","%Name":"","collisionObjectId":null,"eventNum":0,"eventType":8,"isDnD":false,"name":"","resourceType":"GMEvent","resourceVersion":"2.0",},
   ],
-  "managed": true,
-  "name": "obj_limb_leg_r",
-  "overriddenProperties": [],
-  "parent": {
-    "name": "objects",
-    "path": "folders/objects.yy"
+  "managed":true,
+  "name":"obj_limb_leg_r",
+  "overriddenProperties":[],
+  "parent":{
+    "name":"objects",
+    "path":"folders/objects.yy",
   },
-  "parentObjectId": {
-    "name": "obj_limb",
-    "path": "objects/obj_limb/obj_limb.yy"
+  "parentObjectId":{
+    "name":"obj_limb",
+    "path":"objects/obj_limb/obj_limb.yy",
   },
-  "persistent": false,
-  "physicsAngularDamping": 0.1,
-  "physicsDensity": 0.5,
-  "physicsFriction": 0.2,
-  "physicsGroup": 1,
-  "physicsKinematic": false,
-  "physicsLinearDamping": 0.1,
-  "physicsObject": false,
-  "physicsRestitution": 0.1,
-  "physicsSensor": false,
-  "physicsShape": 1,
-  "physicsShapePoints": [],
-  "physicsStartAwake": true,
-  "properties": [],
-  "resourceType": "GMObject",
-  "resourceVersion": "2.0",
-  "solid": false,
-  "spriteId": {
-    "name": "spr_limb_leg",
-    "path": "sprites/spr_limb_leg/spr_limb_leg.yy"
+  "persistent":false,
+  "physicsAngularDamping":0.1,
+  "physicsDensity":0.5,
+  "physicsFriction":0.2,
+  "physicsGroup":1,
+  "physicsKinematic":false,
+  "physicsLinearDamping":0.1,
+  "physicsObject":false,
+  "physicsRestitution":0.1,
+  "physicsSensor":false,
+  "physicsShape":1,
+  "physicsShapePoints":[],
+  "physicsStartAwake":true,
+  "properties":[],
+  "resourceType":"GMObject",
+  "resourceVersion":"2.0",
+  "solid":false,
+  "spriteId":{
+    "name":"spr_leg_default",
+    "path":"sprites/spr_leg_default/spr_leg_default.yy",
   },
-  "spriteMaskId": null,
-  "visible": true
+  "spriteMaskId":null,
+  "visible":true,
 }

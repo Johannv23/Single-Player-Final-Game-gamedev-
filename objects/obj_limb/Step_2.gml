@@ -2,11 +2,19 @@
 
 // End Step, so the limb sits on its slot after the player has moved this frame.
 if (!instance_exists(owner)) { instance_destroy(); exit; }
+if (game_paused()) exit;
 
-// slot = fixed offset from the player. It flips with the player's facing (side), so the limb is always
-// glued on the same side of the body and moves with it. No easing, no rotation.
-var sx = owner.x + slot_x * owner.side;
-var sy = owner.y + slot_y + sin(owner.idle_t) * 1;     // tiny idle bob
+// left sockets use negative slot_x - doesn't flip when player turns
+var sx = owner.x + slot_x;
+var sy = owner.y + slot_y;
+
+if (kind == "leg") {
+    var move = point_distance(0, 0, owner.hsp, owner.vsp);
+    if (move > 0.1) {
+        var leg_phase = owner.walk_t + (side < 0 ? 0 : pi);
+        sy += sin(leg_phase) * 3;
+    }
+}
 
 shoulder_x = sx;
 shoulder_y = sy;
@@ -45,8 +53,22 @@ if (state == "rest") {
     if (punch_t >= total) state = "rest";
 }
 
-// depth: head on top, arms over the body, legs behind
-if (kind == "head") depth = owner.depth - 2;
-else if (kind == "leg") depth = owner.depth + 1;
-else depth = owner.depth - 1;
-if (state == "punch") depth = owner.depth - 3;
+if (kind == "arm" && limbs_gun_arm_slot(self) != "") {
+    limbs_gun_anim_step(self);
+}
+
+if (kind == "arm" && limb_arm_uses_aim_pose(self)) {
+    ranged_weapon_pose = limb_ranged_weapon_solve(shoulder_x, shoulder_y, sprite_index, arm_scale, ranged_flip_y);
+    ranged_flip_y = ranged_weapon_pose.flip_y;
+}
+
+// draw order - legs tuck behind, ranged arms can jump in front when aiming across
+if (kind == "leg") depth = owner.depth + 6;
+else if (kind == "arm" && limb_arm_uses_aim_pose(self)) {
+    depth = limb_ranged_draw_depth(owner, self);
+} else if (kind == "arm") {
+    depth = owner.depth + 3;
+    if (state == "punch") depth = owner.depth + 2;
+} else {
+    depth = owner.depth + 3;
+}

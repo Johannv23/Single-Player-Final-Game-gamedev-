@@ -2,9 +2,10 @@
 
 event_inherited();
 kind = "arm";
-slot_x = 8;     // shoulder position, relative to the player
-slot_y = -4;
+slot_x = 8;
+slot_y = 7;
 side = 1;
-arm_scale = 1;      // the base arm is drawn at its real size; equipped art sets its own scale
+arm_scale = LIMB_ARM_SCALE;
 base_scale = arm_scale;
+base_sprite = sprite_index;
 snap_to_slot();

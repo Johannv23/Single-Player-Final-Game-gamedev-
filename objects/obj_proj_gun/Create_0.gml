@@ -1,0 +1,12 @@
+direction = 0;
+bolt_speed = GUN_BULLET_SPEED;
+speed = 0;
+hspeed = 0;
+vspeed = 0;
+damage = GUN_BULLET_DMG;
+pause_bolt_x = x;
+pause_bolt_y = y;
+life = 48;
+sprite_index = spr_arm_gun_bullet;
+image_speed = 0;
+pause_bolt = variable_global_exists("limb_inventory_paused") && global.limb_inventory_paused;

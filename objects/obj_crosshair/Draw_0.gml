@@ -1,2 +1,1 @@
-x = mouse_x;
-y = mouse_y;
+// noop here - real crosshair is Draw GUI (on top of shift menu)

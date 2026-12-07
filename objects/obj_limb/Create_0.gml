@@ -21,17 +21,21 @@ follow = 0.4;               // 0..1, how snappily the limb catches up to its slo
 punch_out = 5;              // frames to reach full extension
 punch_hold = 3;
 punch_back = 8;
-punch_reach = 28;           // pixels the arm slides out from the shoulder
+punch_reach = 22;
 punch_damage = 10;
 punch_knock = 8;
 
 shoulder_x = 0;             // where the placeholder arm / leg line starts (set in End Step)
 shoulder_y = 0;
+ranged_flip_y = false;
+ranged_weapon_pose = undefined;
+gun_anim_timer = 0;
+limbs_limb_abilities_reset(self);
 
-function start_punch(_dir) {
+function start_punch(dir) {
     state = "punch";
     punch_t = 0;
-    punch_dir = _dir;
+    punch_dir = dir;
     punch_hit = [];
 }
 
@@ -41,22 +45,24 @@ function is_punching() {
 
 // children call this at the end of their Create to start on their slot
 function snap_to_slot() {
-    if (instance_exists(owner)) { x = owner.x + slot_x * owner.side; y = owner.y + slot_y; }
+    if (instance_exists(owner)) { x = owner.x + slot_x; y = owner.y + slot_y; }
 }
 
-arm_scale = 1;              // how big the arm art is drawn (1 = as drawn)
+arm_scale = 0.72;             // draw scale for limb sprites (equip can override per piece)
 
 // ---- equipping (see scr_equip) ----
 equipped = "base";
 base_sprite = sprite_index;     // the placeholder limb this object started with
-base_scale = 1;                 // children set this after choosing their scale
+base_scale = 0.72;              // children set this after choosing their scale
 
-function equip_sprite(_sprite, _scale) {
-    sprite_index = _sprite;
+function equip_sprite(sprite, scale) {
+    sprite_index = sprite;
     image_index = 0;
-    image_speed = 1;            // play the sprite's own idle animation at its own speed
-    arm_scale = _scale;
-    equipped = sprite_get_name(_sprite);
+    equipped = sprite_get_name(sprite);
+    gun_anim_timer = 0;
+    image_speed = (equipped == "spr_arm_gun") ? 0 : 1;
+    arm_scale = scale;
+    limbs_limb_on_equipped_id(self, equipped);
 }
 
 function unequip() {
@@ -64,4 +70,6 @@ function unequip() {
     image_index = 0;
     arm_scale = base_scale;
     equipped = "base";
+    image_speed = 1;
+    limbs_limb_abilities_reset(self);
 }

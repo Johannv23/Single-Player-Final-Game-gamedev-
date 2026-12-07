@@ -8,7 +8,7 @@
     "TileSerialiseData":[],
   },
   "name":"ts_details",
-  "out_columns":48,
+  "out_columns":10,
   "out_tilehborder":2,
   "out_tilevborder":2,
   "parent":{

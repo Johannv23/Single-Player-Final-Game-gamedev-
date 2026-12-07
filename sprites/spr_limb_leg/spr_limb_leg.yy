@@ -23,7 +23,7 @@
   ],
   "name":"spr_limb_leg",
   "nineSlice":null,
-  "origin":4,
+  "origin":3,
   "parent":{
     "name":"sprites",
     "path":"folders/sprites.yy",
@@ -75,7 +75,7 @@
     ],
     "visibleRange":null,
     "volume":1.0,
-    "xorigin":6,
+    "xorigin":0,
     "yorigin":4,
   },
   "swatchColours":null,

@@ -1,0 +1,1 @@
+draw_hitbox(c_gray);

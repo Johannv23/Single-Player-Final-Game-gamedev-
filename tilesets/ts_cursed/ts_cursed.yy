@@ -8,7 +8,7 @@
     "TileSerialiseData":[],
   },
   "name":"ts_cursed",
-  "out_columns":48,
+  "out_columns":40,
   "out_tilehborder":2,
   "out_tilevborder":2,
   "parent":{

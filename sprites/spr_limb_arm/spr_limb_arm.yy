@@ -23,7 +23,7 @@
   ],
   "name":"spr_limb_arm",
   "nineSlice":null,
-  "origin":9,
+  "origin":3,
   "parent":{
     "name":"sprites",
     "path":"folders/sprites.yy",

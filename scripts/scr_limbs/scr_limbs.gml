@@ -1,100 +1,901 @@
-//FOR PROTOTYPE - subject to change
-//(remove / replace, inventory, etc.)
-//limbs_on = has all four limbs, no visuals for player yet
+// prototype limb powers - gonna change a lot (inventory etc)
+
+#macro LIMB_ABILITY_CD_FRAMES 40
+#macro SHOCKWAVE_EXPAND_FRAMES 58
+#macro SHOCKWAVE_RADIUS_GROW 2.25
+#macro SHOCKWAVE_CD_FRAMES 140
+#macro SHOCKWAVE_KNOCKBACK 72
+#macro TENTACLE_CD_BAR_COL make_color_rgb(130, 0, 255)
+#macro WIZARD_PROJ_DMG round(14 * 1.5)
+#macro GUN_BULLET_DMG (14 * 0.25)
+#macro GUN_MAG_SIZE 30
+#macro GUN_RELOAD_CD_FRAMES round(5 * room_speed)
+#macro GUN_FIRE_INTERVAL max(1, round(room_speed / 3))
+#macro GUN_BULLET_SPEED 14
+#macro GUN_ANIM_FRAMES max(2, round(room_speed / 15))
+#macro TENTACLE_SWING_LEN 22
+#macro WIZARD_SHOT_CD (14 + room_speed * 2)
+#macro WIZARD_SPLASH_RADIUS 52
+#macro WIZARD_SPLASH_RING_FRAMES 20
+#macro WIZARD_SPLASH_RING_COL c_red
+#macro METAL_SHOCK_MAX_HOLD round(4 * room_speed)
+#macro METAL_SHOCK_COOLDOWN round(6 * room_speed)
+#macro METAL_SHOCK_HIT_INTERVAL room_speed
+#macro METAL_SHOCK_DAMAGE round(16 * 0.8)
+#macro METAL_SHOCK_HIT_RADIUS 10
+#macro METAL_SHOCK_COL make_color_rgb(255, 230, 60)
+#macro LEG_HOOK_CD_FRAMES round(8 * room_speed)
+#macro LEG_HOOK_SPEED 15
+#macro LEG_HOOK_MAX_RANGE 380
+#macro LEG_HOOK_LINE_COL make_color_rgb(94, 58, 28)
+#macro LEG_HOOK_ANCHOR_COL make_color_rgb(150, 150, 158)
+#macro SHIELD_MAX_USE round(5 * room_speed)
+#macro SHIELD_COOLDOWN round(5 * room_speed)
+#macro SHIELD_RADIUS 42
+#macro SHIELD_PUSH_FORCE 24
+#macro SHIELD_RING_COL c_white
+#macro GOOP_RING_RADIUS 92
+#macro GOOP_RING_LIFE_FRAMES round(20 * room_speed)
+#macro GOOP_RING_TICK_FRAMES room_speed
+#macro GOOP_RING_CD_FRAMES round(8 * room_speed)
+#macro GOOP_RING_COL make_color_rgb(48, 210, 72)
+#macro DEFAULT_PUNCH_CD_FRAMES 14
+#macro TENTACLE_SWING_DAMAGE 16
+#macro TENTACLE_HIT_RADIUS 26
+#macro SHOCKWAVE_DAMAGE (TENTACLE_SWING_DAMAGE * 0.5)
+
+function limbs_limb_abilities_reset(limb) {
+    limb.gun_ammo = 0;
+    limb.gun_reload_cd = 0;
+    limb.gun_fire_cd = 0;
+    limb.wizard_cd = 0;
+    limb.spring_cd = 0;
+    limb.shockwave_cd = 0;
+    limb.goop_cd = 0;
+    limb.tentacle_cd = 0;
+    limb.tentacle_active = 0;
+    limb.tentacle_aim = 0;
+    limb.tentacle_hit = [];
+    limb.metal_active = false;
+    limb.metal_hold = 0;
+    limb.metal_cd = 0;
+    limb.metal_draw_seed = irandom(10000);
+    if (variable_instance_exists(limb, "metal_hit_map") && ds_exists(limb.metal_hit_map, ds_type_map)) {
+        ds_map_destroy(limb.metal_hit_map);
+    }
+    limb.metal_hit_map = -1;
+    limb.shield_active = false;
+    limb.shield_hold = 0;
+    limb.shield_use_total = 0;
+    limb.shield_cd = 0;
+    limb.punch_cd = 0;
+}
+
+function limbs_default_punch_step(p) {
+    var slots = ["arm_l", "arm_r"];
+    for (var i = 0; i < array_length(slots); i++) {
+        var slot = slots[i];
+        if (!limb_slot_has(p, slot, "spr_arm_default")) continue;
+        var arm = variable_instance_get(p, slot);
+        if (!instance_exists(arm)) continue;
+
+        if (arm.punch_cd > 0) arm.punch_cd -= 1;
+        if (arm.is_punching() || arm.punch_cd > 0) continue;
+        if (!limb_arm_slot_key_pressed(slot)) continue;
+
+        var aim = limbs_aim_dir(p);
+        arm.start_punch(aim);
+        arm.punch_cd = DEFAULT_PUNCH_CD_FRAMES;
+        var ax = lengthdir_x(1, aim);
+        if (ax < -0.1) p.side = -1;
+        else if (ax > 0.1) p.side = 1;
+    }
+}
+
+function limbs_limb_on_equipped_id(limb, equipped_id) {
+    limbs_limb_abilities_reset(limb);
+    switch (equipped_id) {
+        case "spr_arm_gun": limb.gun_ammo = GUN_MAG_SIZE; break;
+    }
+}
+
+function limbs_refresh_move_speed(p) {
+    if (!variable_instance_exists(p, "base_max_speed")) p.base_max_speed = p.max_speed;
+    var mult = 1;
+    if (!variable_instance_exists(p, "hedgehog_mult")) p.hedgehog_mult = 1.35;
+    if (limb_slot_has(p, "leg_l", "spr_leg_sonic")) mult *= p.hedgehog_mult;
+    if (limb_slot_has(p, "leg_r", "spr_leg_sonic")) mult *= p.hedgehog_mult;
+    p.max_speed = p.base_max_speed * mult;
+}
+
 function limbs_init(p) {
     p.limbs_on = false;
     p.base_max_speed = p.max_speed;
 
-    p.tentacle_cd = 0;
-	p.tentacle_active = 0;
-	p.tentacle_aim = 0;
-	p.tentacle_swing_max = 20;//how fast tentacle swings
-	p.tentacle_draw = 0;
-
-    p.wizard_cd = 0;
     p.spring_timer = 0;
     p.spring_dir = 0;
+    p.spring_cd_max = round(3 * room_speed);
+    p.shockwave_timer = 0;
+    p.shockwave_radius = 0;
+    p.shockwave_radius_max = 148;
+    p.shockwave_x = 0;
+    p.shockwave_y = 0;
+    p.shockwave_hit = [];
     p.hedgehog_mult = 1.35;
+    p.hook_active = false;
+    p.hook_tx = 0;
+    p.hook_ty = 0;
+    p.hook_slot = "";
+    p.shield_bubble = false;
+}
 
-    // filled each Step for Draw (sync with hit)
-    p.tentacle_draw = 0;
+function limbs_limb_hook_hidden(p, limb) {
+    if (!variable_instance_exists(p, "hook_active") || !p.hook_active) return false;
+    if (limb.kind != "leg") return false;
+    if (!variable_instance_exists(p, "hook_slot") || p.hook_slot == "") return false;
+    if (!limb_slot_has_any(p, p.hook_slot, ["spr_leg_spring", "spr_leg_hook"])) return false;
+    if (!variable_instance_exists(p, p.hook_slot)) return false;
+    return (variable_instance_get(p, p.hook_slot) == limb);
 }
 
 function limbs_prototype_grant(p) {
     p.limbs_on = true;
-    p.max_speed = p.base_max_speed * p.hedgehog_mult;
-    // if you use GUI icons:
+    limbs_refresh_move_speed(p);
     p.limb_arm_l = true;
     p.limb_arm_r = true;
     p.limb_leg_l = true;
     p.limb_leg_r = true;
 }
 
-//mouse aim in room space
-function limbs_aim_dir(p){
-	return point_direction(p.x,p.y,mouse_x,mouse_y);
+function limbs_aim_dir(p) {
+    return point_direction(p.x, p.y, mouse_x, mouse_y);
 }
 
-//main call for limb actives
+function limbs_gun_anim_start(limb) {
+    if (!instance_exists(limb)) return;
+    limb.gun_anim_timer = GUN_ANIM_FRAMES;
+}
+
+function limbs_gun_arm_slot(limb) {
+    if (!instance_exists(limb) || limb.kind != "arm" || !instance_exists(limb.owner)) return "";
+    return (limb.side < 0) ? "arm_l" : "arm_r";
+}
+
+function limbs_gun_anim_step(limb) {
+    var slot = limbs_gun_arm_slot(limb);
+    if (slot == "" || !limb_slot_has(limb.owner, slot, "spr_arm_gun")) return;
+    limb.image_speed = 0; // manual frames only when shooting
+    if (limb.gun_anim_timer > 0) {
+        var n = max(1, sprite_get_number(limb.sprite_index));
+        var t = 1 - (limb.gun_anim_timer / GUN_ANIM_FRAMES);
+        limb.image_index = clamp(floor(t * n), 0, n - 1);
+        limb.gun_anim_timer -= 1;
+        if (limb.gun_anim_timer <= 0) limb.image_index = 0;
+    } else {
+        limb.image_index = 0;
+    }
+}
+
+function limbs_gun_fire_shot(p, gun) {
+    limb_ranged_spawn_projectile(p, gun, obj_proj_gun, GUN_BULLET_SPEED, GUN_BULLET_DMG);
+    limbs_gun_anim_start(gun);
+    gun.gun_ammo -= 1;
+    gun.gun_fire_cd = GUN_FIRE_INTERVAL;
+    if (gun.gun_ammo <= 0) gun.gun_reload_cd = GUN_RELOAD_CD_FRAMES;
+}
+
+// each gun arm has its own mag + reload (stacks if you wear two)
+function limbs_gun_step(p) {
+    var slots = ["arm_l", "arm_r"];
+    for (var i = 0; i < array_length(slots); i++) {
+        var slot = slots[i];
+        if (!limb_slot_has(p, slot, "spr_arm_gun")) continue;
+        var gun = variable_instance_get(p, slot);
+        if (!instance_exists(gun)) continue;
+        if (gun.gun_ammo <= 0 && gun.gun_reload_cd <= 0) gun.gun_ammo = GUN_MAG_SIZE;
+
+        if (gun.gun_fire_cd > 0) gun.gun_fire_cd -= 1;
+        if (gun.gun_reload_cd > 0) {
+            gun.gun_reload_cd -= 1;
+            if (gun.gun_reload_cd <= 0) gun.gun_ammo = GUN_MAG_SIZE;
+        }
+        if (gun.gun_reload_cd > 0 || gun.gun_ammo <= 0 || gun.gun_fire_cd > 0) continue;
+        if (limb_slot_has(p, slot, "spr_arm_metal")) continue;
+        if (limb_slot_has(p, slot, "spr_arm_shield") && gun.shield_active) continue;
+        if (!limb_arm_slot_key_held(slot)) continue;
+        limbs_gun_fire_shot(p, gun);
+    }
+}
+
+function limbs_metal_hit_map_ensure(limb) {
+    if (!variable_instance_exists(limb, "metal_hit_map") || !ds_exists(limb.metal_hit_map, ds_type_map)) {
+        limb.metal_hit_map = ds_map_create();
+    }
+}
+
+function limbs_metal_shock_cds_tick(limb) {
+    if (!variable_instance_exists(limb, "metal_hit_map") || !ds_exists(limb.metal_hit_map, ds_type_map)) return;
+    var keys = ds_map_keys_to_array(limb.metal_hit_map);
+    for (var i = 0; i < array_length(keys); i++) {
+        var k = keys[i];
+        if (!instance_exists(k)) {
+            ds_map_delete(limb.metal_hit_map, k);
+            continue;
+        }
+        var v = limb.metal_hit_map[? k] - 1;
+        if (v <= 0) ds_map_delete(limb.metal_hit_map, k);
+        else limb.metal_hit_map[? k] = v;
+    }
+}
+
+function limbs_metal_shock_damage_enemy(limb, enemy) {
+    limbs_metal_hit_map_ensure(limb);
+    if (ds_map_exists(limb.metal_hit_map, enemy)) return; // 1 hit per second per enemy max
+    enemy.take_damage(METAL_SHOCK_DAMAGE);
+    limb.metal_hit_map[? enemy] = METAL_SHOCK_HIT_INTERVAL;
+}
+
+function limbs_metal_shock_hits(p, limb, x1, y1, x2, y2) {
+    if (!limb.metal_active) return;
+    limbs_metal_shock_cds_tick(limb);
+    var len = point_distance(x1, y1, x2, y2);
+    var steps = max(1, ceil(len / 10)); // sample circles along the zap line
+    var list = ds_list_create();
+    for (var s = 0; s <= steps; s++) {
+        var t = s / steps;
+        var px = lerp(x1, x2, t);
+        var py = lerp(y1, y2, t);
+        collision_circle_list(px, py, METAL_SHOCK_HIT_RADIUS, obj_enemy, false, true, list, false);
+    }
+    for (var i = 0; i < ds_list_size(list); i++) {
+        var e = list[| i];
+        limbs_metal_shock_damage_enemy(limb, e);
+    }
+    ds_list_destroy(list);
+}
+
+function limbs_metal_shock_noise(i, frame, seed) {
+    return sin(frame * 0.4 + i * 2 + seed) * 7;
+}
+
+function limbs_metal_shock_draw_zap(x1, y1, x2, y2, seed, frame) {
+    var len = point_distance(x1, y1, x2, y2);
+    if (len < 2) return;
+    var dir = point_direction(x1, y1, x2, y2);
+    var perp = dir + 90;
+    var segs = max(4, floor(len / 18));
+    var px = x1;
+    var py = y1;
+
+    draw_set_alpha(0.9);
+    draw_set_color(METAL_SHOCK_COL);
+    for (var i = 1; i <= segs; i++) {
+        var t = i / segs;
+        var tx = (i < segs) ? lerp(x1, x2, t) : x2;
+        var ty = (i < segs) ? lerp(y1, y2, t) : y2;
+        if (i < segs) {
+            var j = limbs_metal_shock_noise(i, frame, seed);
+            tx += lengthdir_x(j, perp);
+            ty += lengthdir_y(j, perp);
+        }
+        draw_line_width(px, py, tx, ty, 3);
+        px = tx;
+        py = ty;
+    }
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
+function limbs_metal_shock_line_end(pose) {
+    var max_len = 420;
+    var ox = pose.muzzle_x;
+    var oy = pose.muzzle_y;
+    var aim = pose.aim;
+    var mx = ox + lengthdir_x(max_len, aim);
+    var my = oy + lengthdir_y(max_len, aim);
+    var dist_mouse = point_distance(ox, oy, mouse_x, mouse_y);
+    if (dist_mouse < max_len) {
+        mx = mouse_x;
+        my = mouse_y;
+    }
+    return { x: mx, y: my };
+}
+
+function limbs_player_shield_active(p) {
+    return variable_instance_exists(p, "shield_bubble") && p.shield_bubble;
+}
+
+function limbs_shield_place_on_ring(p, e, r) {
+    if (!instance_exists(e)) return;
+    var dir = point_direction(p.x, p.y, e.x, e.y);
+    if (point_distance(p.x, p.y, e.x, e.y) < 1) dir = random(360);
+    var ex = p.x + lengthdir_x(r, dir);
+    var ey = p.y + lengthdir_y(r, dir);
+    if (!place_meeting(ex, ey, obj_wall)) {
+        e.x = ex;
+        e.y = ey;
+    }
+}
+
+function limbs_shield_eject_inside(p, r) {
+    var list = ds_list_create();
+    var n = collision_circle_list(p.x, p.y, r, obj_enemy, false, true, list, false);
+    for (var i = 0; i < n; i++) {
+        var e = list[| i];
+        if (point_distance(p.x, p.y, e.x, e.y) < r) {
+            limbs_shield_place_on_ring(p, e, r + 4);
+        }
+    }
+    ds_list_destroy(list);
+}
+
+function limbs_shield_push_enemies(p, r) {
+    var list = ds_list_create();
+    var reach = r + 14;
+    var n = collision_circle_list(p.x, p.y, reach, obj_enemy, false, true, list, false);
+    for (var i = 0; i < n; i++) {
+        var e = list[| i];
+        if (!instance_exists(e)) continue;
+        var dist = point_distance(p.x, p.y, e.x, e.y);
+        if (dist >= reach) continue;
+        var dir = point_direction(p.x, p.y, e.x, e.y);
+        if (dist < 1) dir = random(360);
+        var kx = lengthdir_x(SHIELD_PUSH_FORCE, dir);
+        var ky = lengthdir_y(SHIELD_PUSH_FORCE, dir);
+        if (dist < r) {
+            limbs_shield_place_on_ring(p, e, r + 6);
+        }
+        if (!place_meeting(e.x + kx, e.y, obj_wall)) e.x += kx;
+        if (!place_meeting(e.x, e.y + ky, obj_wall)) e.y += ky;
+    }
+    ds_list_destroy(list);
+}
+
+// hold Q/E - bubble pushes enemies, 5s of block then 5s cooldown per arm
+function limbs_shield_step(p) {
+    p.shield_bubble = false;
+    var slots = ["arm_l", "arm_r"];
+    for (var i = 0; i < array_length(slots); i++) {
+        var slot = slots[i];
+        if (!limb_slot_has(p, slot, "spr_arm_shield")) continue;
+        var arm = variable_instance_get(p, slot);
+        if (!instance_exists(arm)) continue;
+
+        if (arm.shield_cd > 0) {
+            arm.shield_cd -= 1;
+            arm.shield_active = false;
+            arm.shield_hold = 0;
+            arm.shield_use_total = 0;
+            continue;
+        }
+
+        if (limb_arm_slot_key_held(slot)) {
+            if (!arm.shield_active) {
+                arm.shield_active = true;
+                arm.shield_hold = 0;
+            }
+            arm.shield_hold += 1;
+            arm.shield_use_total += 1;
+            p.shield_bubble = true;
+
+            if (arm.shield_hold == 1) {
+                limbs_shield_eject_inside(p, SHIELD_RADIUS); // first frame - kick anyone already inside
+            }
+            limbs_shield_push_enemies(p, SHIELD_RADIUS);
+
+            if (arm.shield_use_total >= SHIELD_MAX_USE) {
+                arm.shield_active = false;
+                arm.shield_hold = 0;
+                arm.shield_use_total = 0;
+                arm.shield_cd = SHIELD_COOLDOWN;
+            }
+        } else if (arm.shield_active) {
+            arm.shield_active = false;
+            arm.shield_hold = 0;
+        }
+    }
+
+    if (p.shield_bubble) {
+        p.invuln = max(p.invuln, 4);
+    }
+}
+
+function limbs_shield_draw(p) {
+    if (!limbs_player_shield_active(p)) return;
+    draw_set_alpha(0.75);
+    draw_set_color(SHIELD_RING_COL);
+    draw_circle(p.x, p.y, SHIELD_RADIUS, true);
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
+function limbs_metal_shock_step(p) {
+    var slots = ["arm_l", "arm_r"];
+    for (var i = 0; i < array_length(slots); i++) {
+        var slot = slots[i];
+        if (!limb_slot_has(p, slot, "spr_arm_metal")) continue;
+        var arm = variable_instance_get(p, slot);
+        if (!instance_exists(arm)) continue;
+
+        if (arm.metal_cd > 0) {
+            arm.metal_cd -= 1;
+            arm.metal_active = false;
+            arm.metal_hold = 0;
+            continue;
+        }
+
+        if (limb_arm_slot_key_held(slot)) {
+            arm.metal_active = true;
+            arm.metal_hold += 1;
+            if (arm.metal_hold >= METAL_SHOCK_MAX_HOLD) { // held too long - force cooldown
+                arm.metal_active = false;
+                arm.metal_hold = 0;
+                arm.metal_cd = METAL_SHOCK_COOLDOWN;
+                continue;
+            }
+            arm.ranged_weapon_pose = limb_ranged_weapon_solve(arm.shoulder_x, arm.shoulder_y,
+                arm.sprite_index, arm.arm_scale, arm.ranged_flip_y);
+            arm.ranged_flip_y = arm.ranged_weapon_pose.flip_y;
+            var pose = arm.ranged_weapon_pose;
+            var shock_end = limbs_metal_shock_line_end(pose);
+            limbs_metal_shock_hits(p, arm, pose.muzzle_x, pose.muzzle_y, shock_end.x, shock_end.y);
+        } else {
+            arm.metal_active = false;
+            arm.metal_hold = 0;
+        }
+    }
+}
+
+function limbs_metal_shock_draw_all(p) {
+    var slots = ["arm_l", "arm_r"];
+    var frame = current_time * 0.001 * room_speed;
+    for (var i = 0; i < array_length(slots); i++) {
+        var slot = slots[i];
+        if (!limb_slot_has(p, slot, "spr_arm_metal")) continue;
+        var arm = variable_instance_get(p, slot);
+        if (!instance_exists(arm) || !arm.metal_active) continue;
+        if (is_undefined(arm.ranged_weapon_pose)) continue;
+        var pose = arm.ranged_weapon_pose;
+        var shock_end = limbs_metal_shock_line_end(pose);
+        limbs_metal_shock_draw_zap(pose.muzzle_x, pose.muzzle_y, shock_end.x, shock_end.y, arm.metal_draw_seed, frame + i * 17);
+    }
+}
+
+function wizard_proj_splash_vfx(x, y) {
+    if (!instance_exists(obj_game)) return;
+    array_push(obj_game.wizard_splash_fx, { x: x, y: y, t: WIZARD_SPLASH_RING_FRAMES });
+}
+
+function wizard_splash_fx_step() {
+    if (!instance_exists(obj_game)) return;
+    var fx = obj_game.wizard_splash_fx;
+    for (var i = array_length(fx) - 1; i >= 0; i--) {
+        fx[i].t -= 1;
+        if (fx[i].t <= 0) array_delete(fx, i, 1);
+    }
+}
+
+function wizard_splash_fx_draw() {
+    if (!instance_exists(obj_game)) return;
+    for (var i = 0; i < array_length(obj_game.wizard_splash_fx); i++) {
+        var s = obj_game.wizard_splash_fx[i];
+        var k = s.t / WIZARD_SPLASH_RING_FRAMES;
+        draw_set_alpha(0.4 + 0.5 * k);
+        draw_set_color(WIZARD_SPLASH_RING_COL);
+        draw_circle(s.x, s.y, WIZARD_SPLASH_RADIUS, true);
+    }
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
+// green circle on the floor - ticks damage like AK bullets
+function limbs_goop_ring_spawn(x, y) {
+    if (!instance_exists(obj_game)) return;
+    array_push(obj_game.goop_rings, {
+        x: x,
+        y: y,
+        life: GOOP_RING_LIFE_FRAMES,
+        tick: GOOP_RING_TICK_FRAMES,
+    });
+}
+
+function goop_rings_step() {
+    if (!instance_exists(obj_game)) return;
+    var rings = obj_game.goop_rings;
+    for (var i = array_length(rings) - 1; i >= 0; i--) {
+        var r = rings[i];
+        r.life -= 1;
+        if (r.life <= 0) {
+            array_delete(rings, i, 1);
+            continue;
+        }
+        r.tick -= 1;
+        if (r.tick > 0) continue;
+        r.tick = GOOP_RING_TICK_FRAMES; // ~once per second while enemy stands in it
+        var list = ds_list_create();
+        collision_circle_list(r.x, r.y, GOOP_RING_RADIUS, obj_enemy, false, true, list, false);
+        for (var j = 0; j < ds_list_size(list); j++) {
+            var e = list[| j];
+            if (instance_exists(e)) e.take_damage(GUN_BULLET_DMG);
+        }
+        ds_list_destroy(list);
+    }
+}
+
+function goop_rings_draw() {
+    if (!instance_exists(obj_game)) return;
+    for (var i = 0; i < array_length(obj_game.goop_rings); i++) {
+        var r = obj_game.goop_rings[i];
+        var fade = clamp(r.life / GOOP_RING_LIFE_FRAMES, 0, 1);
+        draw_set_color(GOOP_RING_COL);
+        draw_set_alpha(0.4 + 0.5 * fade);
+        draw_circle(r.x, r.y, GOOP_RING_RADIUS, true);
+    }
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
+function wizard_proj_splash(x, y, damage) {
+    wizard_proj_splash_vfx(x, y);
+    var hits = ds_list_create();
+    var n = collision_circle_list(x, y, WIZARD_SPLASH_RADIUS, obj_enemy, false, true, hits, false);
+    for (var i = 0; i < n; i++) {
+        var e = hits[| i];
+        if (!instance_exists(e)) continue;
+        var dist = point_distance(x, y, e.x, e.y);
+        var falloff = 1 - clamp(dist / WIZARD_SPLASH_RADIUS, 0, 1) * 0.55;
+        e.take_damage(max(1, round(damage * falloff)));
+    }
+    ds_list_destroy(hits);
+}
+
+function limbs_wizard_step(p) {
+    var slots = ["arm_l", "arm_r"];
+    for (var i = 0; i < array_length(slots); i++) {
+        var slot = slots[i];
+        var limb = variable_instance_get(p, slot);
+        if (!instance_exists(limb)) continue;
+        if (limb.wizard_cd > 0) limb.wizard_cd -= 1;
+        if (!limb_slot_has(p, slot, "spr_arm_wizard_arm")) continue;
+        if (limb.wizard_cd > 0) continue;
+        if (!limb_arm_slot_key_pressed(slot)) continue;
+        limb.wizard_cd = WIZARD_SHOT_CD;
+        limb_ranged_spawn_projectile(p, limb, obj_proj_wizard, 5, WIZARD_PROJ_DMG);
+    }
+}
+
+// --- Tentacle Q swing (arc + hits unchanged; draw pins thick base to socket) ---
+
+function limbs_tentacle_swing_progress(frames_left, frames_max) {
+    var t = 1 - frames_left / max(1, frames_max);
+    t = clamp(t, 0, 1);
+    // smoothstep: ease in at start, ease out at end
+    return t * t * (3 - 2 * t);
+}
+
+function limbs_tentacle_tip_direction(aim, prog) {
+    return aim + 270 - prog * 180;
+}
+
+function limbs_tentacle_swing_scale() {
+    return LIMB_ARM_SCALE * 2.72;
+}
+
+// tentacle swing hitbox - same points as the draw
+function limbs_tentacle_swing_pose_limb(p, limb, frames_left) {
+    var prog = limbs_tentacle_swing_progress(frames_left, TENTACLE_SWING_LEN);
+    var dir = limbs_tentacle_tip_direction(limb.tentacle_aim, prog);
+    var sc = limbs_tentacle_swing_scale();
+    var spr = spr_arm_tentacle;
+    var ang = dir - 90;
+    var ox = sprite_get_xoffset(spr);
+    var oy = sprite_get_yoffset(spr);
+    var base_x = (sprite_get_bbox_left(spr) + sprite_get_bbox_right(spr)) * 0.5;
+    var base_y = sprite_get_bbox_top(spr);
+    var lx = (base_x - ox) * sc;
+    var ly = (base_y - oy) * sc;
+    var plen = point_distance(0, 0, lx, ly);
+    var pld = point_direction(0, 0, lx, ly);
+    var sock_x = limb.shoulder_x;
+    var sock_y = limb.shoulder_y;
+    var draw_x = sock_x - lengthdir_x(plen, pld + ang);
+    var draw_y = sock_y - lengthdir_y(plen, pld + ang);
+    var tip_x = (sprite_get_bbox_left(spr) + sprite_get_bbox_right(spr)) * 0.5;
+    var tip_y = sprite_get_bbox_bottom(spr);
+    var tlx = (tip_x - ox) * sc;
+    var tly = (tip_y - oy) * sc;
+    var tlen = point_distance(0, 0, tlx, tly);
+    var tld = point_direction(0, 0, tlx, tly);
+    return {
+        socket_x: sock_x,
+        socket_y: sock_y,
+        draw_x: draw_x,
+        draw_y: draw_y,
+        tip_x: draw_x + lengthdir_x(tlen, tld + ang),
+        tip_y: draw_y + lengthdir_y(tlen, tld + ang),
+        angle: ang,
+        scale: sc,
+    };
+}
+
+function limbs_tentacle_swing_draw_limb(p, limb, frames_left) {
+    if (frames_left <= 0) return;
+    var pose = limbs_tentacle_swing_pose_limb(p, limb, frames_left);
+    draw_sprite_ext(spr_arm_tentacle, 0, pose.draw_x, pose.draw_y,
+        pose.scale, pose.scale, pose.angle, c_white, 1);
+}
+
+function limbs_tentacle_swing_hit_limb(p, limb, frames_left) {
+    if (frames_left <= 0) return;
+    if (!variable_instance_exists(limb, "tentacle_hit")) limb.tentacle_hit = [];
+    var pose = limbs_tentacle_swing_pose_limb(p, limb, frames_left);
+    var list = ds_list_create();
+    collision_line_list(pose.socket_x, pose.socket_y, pose.tip_x, pose.tip_y,
+        obj_enemy, false, true, list, false);
+    collision_circle_list(pose.tip_x, pose.tip_y, TENTACLE_HIT_RADIUS,
+        obj_enemy, false, true, list, false);
+    for (var i = 0; i < ds_list_size(list); i++) {
+        var e = list[| i];
+        if (array_contains(limb.tentacle_hit, e)) continue;
+        array_push(limb.tentacle_hit, e);
+        e.take_damage(TENTACLE_SWING_DAMAGE);
+    }
+    ds_list_destroy(list);
+}
+
+function limbs_tentacle_step(p) {
+    var slots = ["arm_l", "arm_r"];
+    for (var i = 0; i < array_length(slots); i++) {
+        var slot = slots[i];
+        var arm = variable_instance_get(p, slot);
+        if (!instance_exists(arm)) continue;
+        if (!limb_slot_has(p, slot, "spr_arm_tentacle")) continue;
+
+        if (arm.tentacle_cd > 0) arm.tentacle_cd -= 1;
+        if (arm.tentacle_active > 0) {
+            limbs_tentacle_swing_hit_limb(p, arm, arm.tentacle_active);
+            arm.tentacle_active -= 1;
+        }
+        if (arm.tentacle_cd > 0 || arm.tentacle_active > 0) continue;
+        if (!limb_arm_slot_key_pressed(slot)) continue;
+
+        arm.tentacle_aim = limbs_aim_dir(p);
+        arm.tentacle_active = TENTACLE_SWING_LEN;
+        arm.tentacle_cd = LIMB_ABILITY_CD_FRAMES;
+        arm.tentacle_hit = [];
+    }
+}
+
+function limbs_shockwave_start(p) {
+    p.shockwave_timer = SHOCKWAVE_EXPAND_FRAMES;
+    p.shockwave_radius = 8;
+    p.shockwave_x = p.x;
+    p.shockwave_y = p.y;
+    p.shockwave_hit = [];
+}
+
+function limbs_shockwave_step(p) {
+    if (p.shockwave_timer <= 0) return;
+    p.shockwave_radius = min(p.shockwave_radius + SHOCKWAVE_RADIUS_GROW, p.shockwave_radius_max);
+    p.shockwave_timer -= 1;
+    if (p.shockwave_radius >= p.shockwave_radius_max) p.shockwave_timer = 0;
+    var ring = 16;
+    var list = ds_list_create();
+    collision_circle_list(p.shockwave_x, p.shockwave_y, p.shockwave_radius + ring, obj_enemy, false, true, list, false);
+    for (var i = 0; i < ds_list_size(list); i++) {
+        var e = list[| i];
+        var d = point_distance(e.x, e.y, p.shockwave_x, p.shockwave_y);
+        if (d < p.shockwave_radius - ring) continue;
+        if (array_contains(p.shockwave_hit, e)) continue;
+        array_push(p.shockwave_hit, e);
+        e.take_damage(SHOCKWAVE_DAMAGE);
+        if (instance_exists(e)) {
+            var push = point_direction(p.shockwave_x, p.shockwave_y, e.x, e.y);
+            var kx = lengthdir_x(SHOCKWAVE_KNOCKBACK, push);
+            var ky = lengthdir_y(SHOCKWAVE_KNOCKBACK, push);
+            if (!place_meeting(e.x + kx, e.y, obj_wall)) e.x += kx;
+            if (!place_meeting(e.x, e.y + ky, obj_wall)) e.y += ky;
+        }
+    }
+    ds_list_destroy(list);
+}
+
+function limbs_shockwave_draw(p) {
+    if (p.shockwave_timer <= 0) return;
+    var t = p.shockwave_radius / p.shockwave_radius_max;
+    var a = (1 - t) * 0.9;
+    if (a < 0.03) return;
+    draw_set_color(c_black);
+    draw_set_alpha(a);
+    draw_circle(p.shockwave_x, p.shockwave_y, p.shockwave_radius, true);
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
+function limbs_legs_tick_cooldowns(p) {
+    var slots = ["leg_l", "leg_r"];
+    for (var i = 0; i < array_length(slots); i++) {
+        var leg = variable_instance_get(p, slots[i]);
+        if (!instance_exists(leg)) continue;
+        if (leg.spring_cd > 0) leg.spring_cd -= 1;
+        if (leg.shockwave_cd > 0) leg.shockwave_cd -= 1;
+        if (leg.goop_cd > 0) leg.goop_cd -= 1;
+    }
+}
+
+// Z/C legs - shockwave / hook / goop (run before movement each frame)
+function limbs_legs_input(p) {
+    limbs_legs_tick_cooldowns(p);
+
+    if (p.shockwave_timer <= 0) {
+        if (keyboard_check_pressed(ord("Z")) && limb_slot_has(p, "leg_l", "spr_leg_muscle")) {
+            var ml = p.leg_l;
+            if (ml.shockwave_cd <= 0) {
+                limbs_shockwave_start(p);
+                ml.shockwave_cd = SHOCKWAVE_CD_FRAMES;
+            }
+        }
+        if (keyboard_check_pressed(ord("C")) && limb_slot_has(p, "leg_r", "spr_leg_muscle")) {
+            var mr = p.leg_r;
+            if (mr.shockwave_cd <= 0) {
+                limbs_shockwave_start(p);
+                mr.shockwave_cd = SHOCKWAVE_CD_FRAMES;
+            }
+        }
+    }
+
+    if (!p.hook_active && p.spring_timer <= 0 && p.shockwave_timer <= 0) {
+        if (keyboard_check_pressed(ord("Z")) && limb_slot_has_any(p, "leg_l", ["spr_leg_spring", "spr_leg_hook"])) {
+            var hl = p.leg_l;
+            if (hl.spring_cd <= 0) {
+                limbs_hook_start(p, "leg_l");
+                hl.spring_cd = LEG_HOOK_CD_FRAMES;
+            }
+        }
+        if (keyboard_check_pressed(ord("C")) && limb_slot_has_any(p, "leg_r", ["spr_leg_spring", "spr_leg_hook"])) {
+            var hr = p.leg_r;
+            if (hr.spring_cd <= 0) {
+                limbs_hook_start(p, "leg_r");
+                hr.spring_cd = LEG_HOOK_CD_FRAMES;
+            }
+        }
+    }
+
+    if (p.shockwave_timer <= 0 && !p.hook_active && p.spring_timer <= 0) {
+        if (keyboard_check_pressed(ord("Z")) && limb_slot_has(p, "leg_l", "spr_leg_goop")) {
+            var gl = p.leg_l;
+            if (gl.goop_cd <= 0) {
+                limbs_goop_ring_spawn(p.x, p.y);
+                gl.goop_cd = GOOP_RING_CD_FRAMES;
+            }
+        }
+        if (keyboard_check_pressed(ord("C")) && limb_slot_has(p, "leg_r", "spr_leg_goop")) {
+            var gr = p.leg_r;
+            if (gr.goop_cd <= 0) {
+                limbs_goop_ring_spawn(p.x, p.y);
+                gr.goop_cd = GOOP_RING_CD_FRAMES;
+            }
+        }
+    }
+
+    if (p.spring_timer <= 0 && !p.hook_active) {
+        if (keyboard_check_pressed(ord("Z")) && limb_slot_has(p, "leg_l", "spr_wheel")) {
+            var wl = p.leg_l;
+            if (wl.spring_cd <= 0) {
+                limbs_spring_start(p);
+                wl.spring_cd = p.spring_cd_max;
+            }
+        }
+        if (keyboard_check_pressed(ord("C")) && limb_slot_has(p, "leg_r", "spr_wheel")) {
+            var wr = p.leg_r;
+            if (wr.spring_cd <= 0) {
+                limbs_spring_start(p);
+                wr.spring_cd = p.spring_cd_max;
+            }
+        }
+    }
+}
+
+function limbs_legs_step(p) {
+    limbs_shockwave_step(p);
+}
+
+function limbs_step_abilities_only(p) {
+    limbs_refresh_move_speed(p);
+    limbs_default_punch_step(p);
+    limbs_tentacle_step(p);
+    limbs_legs_step(p);
+    limbs_shield_step(p);
+    limbs_metal_shock_step(p);
+    limbs_wizard_step(p);
+    limbs_gun_step(p);
+}
+
 function limbs_step(p) {
-    if (!p.limbs_on) return;
-
-    p.tentacle_draw = p.tentacle_active;
-
-    if (p.tentacle_cd > 0) p.tentacle_cd -= 1;
-
-    if (p.tentacle_active > 0) {
-        limbs_tentacle_swing(p, false, p.tentacle_active);
-        p.tentacle_active -= 1;
-    }
-
-    if (p.wizard_cd > 0) p.wizard_cd -= 1;
-
-    if (keyboard_check_pressed(ord("Q")) && p.tentacle_cd <= 0 && p.tentacle_active <= 0) {
-        p.tentacle_aim = limbs_aim_dir(p);
-        p.tentacle_active = p.tentacle_swing_max;
-        p.tentacle_cd = 20;
-        p.tentacle_draw = p.tentacle_active;
-    }
-
-    if (keyboard_check_pressed(ord("E")) && p.wizard_cd <= 0) {
-        p.wizard_cd = 14;
-        var dir = limbs_aim_dir(p);
-        var ox = 14;
-        var proj = instance_create_depth(
-            p.x + lengthdir_x(ox, dir),
-            p.y + lengthdir_y(ox, dir),
-            p.depth - 2,
-            obj_proj_wizard
-        );
-        proj.direction = dir;
-        proj.speed = 5;
-        proj.damage = 14;
-    }
-
-    if (keyboard_check_pressed(ord("Z")) && p.spring_timer <= 0) {
-        limbs_spring_start(p);
-    }
+    limbs_step_abilities_only(p);
 }
-//call at start of lpayer step,
-function limbs_spring_step(p){
-	if(p.spring_timer <=0) return false;
-	
-	p.invuln = max(p.invuln, p.spring_timer);
-	var sp = 5;
-	var dx = lengthdir_x(sp, p.spring_dir);
-	var dy = lengthdir_y(sp, p.spring_dir);
-	
-	//tiny arc feel, extra vertical nudge from SINE for small animated leap
-	var arc = sin((p.spring_total - p.spring_timer) / p.spring_total * pi) * 2;
-	dx += lengthdir_x(arc, p.spring_dir - 90);
-	dy += lengthdir_y(arc, p.spring_dir - 90);
-	
-	if(!place_meeting(p.x + dx, p.y, obj_wall)) p.x += dx;
-	if(!place_meeting(p.x, p.y + dy, obj_wall)) p.y += dy;
-	
-	p.spring_timer -= 1;
-	return true;
+
+function limbs_hook_resolve_target(px, py, tx, ty) {
+    var dir = point_direction(px, py, tx, ty);
+    var dist = min(point_distance(px, py, tx, ty), LEG_HOOK_MAX_RANGE);
+    if (dist < 8) {
+        return { x: px + lengthdir_x(24, dir), y: py + lengthdir_y(24, dir) };
+    }
+    var step = 6;
+    var lx = px;
+    var ly = py;
+    for (var d = step; d <= dist; d += step) {
+        var probe_x = px + lengthdir_x(d, dir);
+        var probe_y = py + lengthdir_y(d, dir);
+        if (place_meeting(probe_x, probe_y, obj_wall)) break;
+        lx = probe_x;
+        ly = probe_y;
+    }
+    return { x: lx, y: ly };
+}
+
+function limbs_hook_start(p, slot) {
+    var t = limbs_hook_resolve_target(p.x, p.y, mouse_x, mouse_y);
+    p.hook_tx = t.x;
+    p.hook_ty = t.y;
+    p.hook_active = true;
+    p.hook_slot = slot;
+    p.hsp = 0;
+    p.vsp = 0;
+    p.x_rem = 0;
+    p.y_rem = 0;
+}
+
+// spring leg pull - returns true while it's eating normal movement
+function limbs_hook_step(p) {
+    if (!p.hook_active) return false;
+
+    p.invuln = max(p.invuln, 2);
+    var remain = point_distance(p.x, p.y, p.hook_tx, p.hook_ty);
+    if (remain <= LEG_HOOK_SPEED) {
+        move_displace_inst(p, p.hook_tx - p.x, p.hook_ty - p.y);
+        move_unstick_inst(p); // don't stay glued to wall at end of pull
+        p.hook_active = false;
+        p.hook_slot = "";
+        return false;
+    }
+
+    var dir = point_direction(p.x, p.y, p.hook_tx, p.hook_ty);
+    var before_x = p.x;
+    var before_y = p.y;
+    move_displace_inst(p, lengthdir_x(LEG_HOOK_SPEED, dir), lengthdir_y(LEG_HOOK_SPEED, dir));
+    move_unstick_inst(p);
+    if (p.x == before_x && p.y == before_y) {
+        p.hook_active = false;
+        p.hook_slot = "";
+    }
+    return p.hook_active;
+}
+
+function limbs_hook_draw(p) {
+    if (!p.hook_active) return;
+    draw_set_color(LEG_HOOK_LINE_COL);
+    draw_set_alpha(0.92);
+    draw_line_width(p.x, p.y, p.hook_tx, p.hook_ty, 4);
+    draw_set_alpha(1);
+    draw_set_color(LEG_HOOK_ANCHOR_COL);
+    draw_circle(p.hook_tx, p.hook_ty, 6, true);
+    draw_set_color(c_white);
+}
+
+function limbs_spring_step(p) {
+    if (p.spring_timer <= 0) return false;
+
+    p.invuln = max(p.invuln, p.spring_timer);
+    var sp = 10;
+    var dx = lengthdir_x(sp, p.spring_dir);
+    var dy = lengthdir_y(sp, p.spring_dir);
+
+    move_displace_inst(p, dx, dy);
+    move_unstick_inst(p);
+
+    p.spring_timer -= 1;
+    return true;
 }
 
 function limbs_spring_start(p) {
@@ -105,55 +906,77 @@ function limbs_spring_start(p) {
         dir = point_direction(0, 0, ix, iy);
     }
     p.spring_dir = dir;
-    p.spring_total = 22;
+    p.spring_total = 12;
     p.spring_timer = p.spring_total;
     p.hsp = 0;
     p.vsp = 0;
 }
 
-//draw sprite
-function limbs_tentacle_swing(p, do_draw, frames_left) {
-    if (!p.limbs_on || frames_left <= 0) return;
-    var prog = 1 - frames_left / p.tentacle_swing_max;
-    var swing_ang = p.tentacle_aim - prog * 180; 
-
-    var ax = p.x;
-    var ay = p.y;
-
-    var sc = 1.25;
-    var reach = 50 * sc;
-    var hit_rad = 26 * sc;
-
-    var draw_ang = swing_ang + 90;
-
-    if (do_draw) {
-        draw_sprite_ext(spr_arm_tentacle, 0, ax, ay, sc, sc, draw_ang, c_white, 1);
-        return;
-    }
-
-    var hx = ax + lengthdir_x(reach, swing_ang);
-    var hy = ay + lengthdir_y(reach, swing_ang);
-    with (obj_enemy) {
-        if (point_distance(x, y, hx, hy) < hit_rad) take_damage(16);
-    }
-}
-
-function limbs_draw_help() {
-    var gh = display_get_gui_height();
-    var pad = 16;
-    var line_h = 18;
-    draw_set_halign(fa_left);
-    draw_set_valign(fa_bottom);
+function limbs_draw_cooldown_bar(p, cd, cd_max, y_above, fill_col) {
+    if (cd <= 0) return;
+    var bw = 28;
+    var bh = 4;
+    var bx = p.x - bw * 0.5;
+    var by = p.bbox_top - y_above;
+    var ratio = cd / max(1, cd_max);
+    draw_set_color(c_black);
+    draw_rectangle(bx - 1, by - 1, bx + bw + 1, by + bh + 1, false);
+    draw_set_color(make_color_rgb(70, 70, 80));
+    draw_rectangle(bx, by, bx + bw, by + bh, false);
+    draw_set_color(fill_col);
+    draw_rectangle(bx, by, bx + bw * ratio, by + bh, false);
     draw_set_color(c_white);
-    draw_text(pad, gh - pad, "PROTOTYPE: P = get all limbs");
-    draw_text(pad, gh - pad - line_h, "Q tentacle  E wizard  Z spring  hedgehog = faster walk");
-    if (limbs_on) {
-        draw_set_color(make_color_rgb(140, 255, 140));
-        draw_text(pad, gh - pad - line_h * 2, "Limbs equipped");
-    }
-    draw_set_valign(fa_top); // reset if other GUI draw expects default
 }
 
+// each limb gets its own bar; row stacks up when you have multiple on cooldown
+function limbs_draw_limb_cooldowns(p, limb, slot, row) {
+    if (!instance_exists(limb)) return row;
 
+    if (limb_slot_has(p, slot, "spr_arm_gun") && limb.gun_reload_cd > 0) {
+        limbs_draw_cooldown_bar(p, limb.gun_reload_cd, GUN_RELOAD_CD_FRAMES, row, make_color_rgb(200, 200, 210));
+        row += 7;
+    }
+    if (limb_slot_has(p, slot, "spr_arm_wizard_arm") && limb.wizard_cd > 0) {
+        limbs_draw_cooldown_bar(p, limb.wizard_cd, WIZARD_SHOT_CD, row, make_color_rgb(130, 90, 255));
+        row += 7;
+    }
+    if (limb_slot_has(p, slot, "spr_arm_tentacle") && limb.tentacle_cd > 0) {
+        limbs_draw_cooldown_bar(p, limb.tentacle_cd, LIMB_ABILITY_CD_FRAMES, row, TENTACLE_CD_BAR_COL);
+        row += 7;
+    }
+    if (limb_slot_has(p, slot, "spr_arm_metal") && limb.metal_cd > 0) {
+        limbs_draw_cooldown_bar(p, limb.metal_cd, METAL_SHOCK_COOLDOWN, row, METAL_SHOCK_COL);
+        row += 7;
+    }
+    if (limb_slot_has(p, slot, "spr_arm_shield") && limb.shield_cd > 0) {
+        limbs_draw_cooldown_bar(p, limb.shield_cd, SHIELD_COOLDOWN, row, SHIELD_RING_COL);
+        row += 7;
+    }
+    if (limb_slot_has_any(p, slot, ["spr_leg_spring", "spr_leg_hook"]) && limb.spring_cd > 0) {
+        limbs_draw_cooldown_bar(p, limb.spring_cd, LEG_HOOK_CD_FRAMES, row, LEG_HOOK_LINE_COL);
+        row += 7;
+    }
+    if (limb_slot_has(p, slot, "spr_wheel") && limb.spring_cd > 0) {
+        limbs_draw_cooldown_bar(p, limb.spring_cd, p.spring_cd_max, row, c_aqua);
+        row += 7;
+    }
+    if (limb_slot_has(p, slot, "spr_leg_muscle") && limb.shockwave_cd > 0) {
+        limbs_draw_cooldown_bar(p, limb.shockwave_cd, SHOCKWAVE_CD_FRAMES, row, make_color_rgb(255, 130, 50));
+        row += 7;
+    }
+    if (limb_slot_has(p, slot, "spr_leg_goop") && limb.goop_cd > 0) {
+        limbs_draw_cooldown_bar(p, limb.goop_cd, GOOP_RING_CD_FRAMES, row, GOOP_RING_COL);
+        row += 7;
+    }
+    return row;
+}
 
-	
+function limbs_draw_ability_cooldowns(p) {
+    var row = 10;
+    var order = ["arm_l", "arm_r", "leg_l", "leg_r"];
+    for (var i = 0; i < array_length(order); i++) {
+        var slot = order[i];
+        var limb = variable_instance_get(p, slot);
+        row = limbs_draw_limb_cooldowns(p, limb, slot, row);
+    }
+}

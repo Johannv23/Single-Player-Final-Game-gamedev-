@@ -1,14 +1,36 @@
-// Move
-x += lengthdir_x(speed, direction);
-y += lengthdir_y(speed, direction);
-life -= 1;
+if (pause_bolt || game_paused()) {
+    x = pause_bolt_x;
+    y = pause_bolt_y;
+    speed = 0;
+    hspeed = 0;
+    vspeed = 0;
+    exit;
+}
 
-if (life <= 0) instance_destroy();
-if (place_meeting(x, y, obj_wall)) instance_destroy();
+x += lengthdir_x(bolt_speed, direction);
+y += lengthdir_y(bolt_speed, direction);
+pause_bolt_x = x;
+pause_bolt_y = y;
 
-// Hit test from the PROJECTILE (not with obj_enemy)
-var hit = instance_place(x, y, obj_enemy);
-if (hit != noone) {
-    hit.take_damage(damage);
+if (!target_player) {
+    life -= 1;
+    if (life <= 0) instance_destroy();
+}
+if (place_meeting(x, y, obj_wall)) {
+    if (!target_player) wizard_proj_splash(x, y, damage);
+    instance_destroy();
+    exit;
+}
+
+if (target_player) {
+    var p = instance_place(x, y, obj_player);
+    if (p != noone && p.invuln <= 0) {
+        p.hp -= damage;
+        p.invuln = 40;
+        p.hurt_flash = 12;
+        instance_destroy();
+    }
+} else if (instance_place(x, y, obj_enemy) != noone) {
+    wizard_proj_splash(x, y, damage);
     instance_destroy();
 }

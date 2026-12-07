@@ -27,11 +27,15 @@ grid = -1;              // pathfinding grid for enemies
 
 warn_frames = 45;       // red warning ring before an enemy appears
 pending = [];           // { x, y, obj, t }
+wizard_splash_fx = [];  // { x, y, t } wizard arm blast rings
+goop_rings = [];        // goop leg - { x, y, life, tick } puddles on the floor
 max_alive = 5;
-scheduled = false;
 cleared = false;
+difficulty_sec = 0;
+difficulty_tick = 0;
 
 // lighting overlay (created last)
 instance_create_depth(0, 0, -15000, obj_lighting);
 
-instance_create_depth(0, 0, -9999, obj_crosshair);
+if (!instance_exists(obj_crosshair)) instance_create_depth(0, 0, -9999, obj_crosshair);
+if (!instance_exists(obj_limb_ui)) instance_create_depth(0, 0, 0, obj_limb_ui);

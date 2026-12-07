@@ -1,6 +1,6 @@
 // Limb game - by Johann Varghese, Owen and team
 
-// ---- tuning (the camera shows 640x352 at 2x, so 1 world pixel = 2 screen pixels) ----
+// ---- tuning (scr_camera: cam_view_w 700 -> ~700×385 world, 1280×704 port, no stretch) ----
 max_speed = 2.5;        // pixels per frame at full speed
 accel     = 0.4;        // how fast we speed up (~6 frames to full speed)
 fric      = 0.35;       // how fast we slow down with no input
@@ -17,28 +17,27 @@ hp = max_hp;
 invuln = 0;             // frames of grace after a hit
 hurt_flash = 0;
 
-// the 32x32 box is only the collision mask: the character has no torso, so it is not drawn
 mask_index = spr_box;
+sprite_index = spr_player;
+image_speed = 1;
 
-// ---- limbs (head, left/right arm, left/right leg) ----
+// ---- limbs (left/right arm, left/right leg); torso is spr_player on obj_player ----
 side = 1;               // 1 = facing right, -1 = facing left: mirrors the limb slots
 side_face = 1;
 walk_t = 0;             // walk cycle clock, runs with speed
 idle_t = 0;             // slow breathing clock
-punch_cd = 0;
-next_arm = 0;          // alternate left / right hand
 limbs = [];
-function add_limb(_obj) {
-    var l = instance_create_depth(x, y, depth, _obj, {owner: id});
+function add_limb(obj) {
+    var l = instance_create_depth(x, y, depth, obj, {owner: id});
     array_push(limbs, l);
     return l;
 }
-head   = add_limb(obj_limb_head);
 arm_l = add_limb(obj_limb_arm_l);
 arm_r = add_limb(obj_limb_arm_r);
 leg_l  = add_limb(obj_limb_leg_l);
 leg_r  = add_limb(obj_limb_leg_r);
 
-
-//limb prototype (no body visuals yet)
 limbs_init(self);
+limb_loadout_init(self);
+limb_equip_default_loadout(self);
+limbs_refresh_move_speed(self);

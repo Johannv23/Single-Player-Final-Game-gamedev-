@@ -1,4 +1,11 @@
 direction = 0;
-speed = 5;
-damage = 14;
+bolt_speed = 5;
+speed = 0;
+hspeed = 0;
+vspeed = 0;
+damage = WIZARD_PROJ_DMG;
 life = 90;
+target_player = false;
+pause_bolt = variable_global_exists("limb_inventory_paused") && global.limb_inventory_paused;
+pause_bolt_x = x;
+pause_bolt_y = y;

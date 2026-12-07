@@ -1,5 +1,7 @@
 // Limb game - by Johann Varghese, Owen and team
 
+if (game_paused()) exit;
+
 glow = lerp(glow, is_open ? 1 : 0, 0.08);
 
 // walk into an open door -> next room (for now: restart this one)

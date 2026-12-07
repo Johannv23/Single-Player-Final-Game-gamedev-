@@ -1,17 +1,25 @@
-// Limb game - by Johann Varghese, Owen and team
+// art faces right, origin on shoulder/hip; (x,y) is the socket
 
-// Replace the sprite on each limb object (obj_limb_head / _arm_l / _arm_r / _leg_l / _leg_r) with the real art.
-// Sprites are drawn exactly as you drew them, at the limb position, with their own idle animation.
-// Arms and legs flip with the player's facing. Nothing rotates.
+if (!instance_exists(owner)) exit;
+if (limbs_limb_hook_hidden(owner, self)) exit;
+
+var slot = (side < 0) ? "arm_l" : "arm_r";
+if (kind == "arm" && tentacle_active > 0 && limb_slot_has(owner, slot, "spr_arm_tentacle")) {
+    limbs_tentacle_swing_draw_limb(owner, self, tentacle_active);
+    exit;
+}
+
 var blend = c_white;
-if (instance_exists(owner) && owner.hurt_flash > 0) blend = c_red;
+if (owner.hurt_flash > 0) blend = c_red;
 
-var xs = 1;
-if (kind == "arm") xs = side * owner.side * arm_scale;
-else if (kind == "leg") xs = owner.side_face;
-var ys = 1;
-if (kind == "arm") ys = arm_scale;
-draw_sprite_ext(sprite_index, image_index, x, y, xs, ys, 0, blend, 1);
+if (kind == "arm" && limb_arm_uses_aim_pose(self)) {
+    // cross-body arms draw again on obj_player so they sit on top of torso
+    if (!limb_ranged_aim_crosses_player(owner, self)) {
+        limb_draw_ranged_limb(self, blend);
+    }
+} else {
+    limb_draw_sprite(x, y, sprite_index, image_index, side, 1, arm_scale, 0, blend);
+}
 
 if (kind == "arm" && state == "punch" && global.show_hitboxes) {
     draw_set_color(c_red);

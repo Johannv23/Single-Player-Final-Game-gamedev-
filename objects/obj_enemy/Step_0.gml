@@ -1,5 +1,7 @@
 // Limb game - by Johann Varghese, Owen and team
 
+if (game_paused()) exit;
+
 if (hit_flash > 0) hit_flash -= 1;
 if (!instance_exists(obj_player)) exit;
 
@@ -18,14 +20,18 @@ if (path_ok && path_i < path_get_number(mypath)) {
     if (point_distance(x, y, tx, ty) < 6) path_i += 1;
 }
 
-var dir = point_direction(x, y, tx, ty);
-var mx = lengthdir_x(move_speed, dir);
-var my = lengthdir_y(move_speed, dir);
-if (!place_meeting(x + mx, y, obj_wall)) x += mx;
-if (!place_meeting(x, y + my, obj_wall)) y += my;
+var hold = (variable_instance_exists(id, "hold_range")) ? hold_range : -1;
+var dist_p = point_distance(x, y, obj_player.x, obj_player.y);
+if (hold < 0 || dist_p > hold) {
+    var dir = point_direction(x, y, tx, ty);
+    var mx = lengthdir_x(move_speed, dir);
+    var my = lengthdir_y(move_speed, dir);
+    if (!place_meeting(x + mx, y, obj_wall)) x += mx;
+    if (!place_meeting(x, y + my, obj_wall)) y += my;
+}
 
 // touching the player hurts (the player has a short grace period after each hit)
-if (place_meeting(x, y, obj_player) && obj_player.invuln <= 0) {
+if (place_meeting(x, y, obj_player) && obj_player.invuln <= 0 && !game_paused()) {
     obj_player.hp -= touch_damage;
     obj_player.invuln = 40;
     obj_player.hurt_flash = 12;

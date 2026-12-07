@@ -1,2 +1,1 @@
-x = mouse_x;
-y = mouse_y;
+// follow mouse in world; actual sprite draws in Draw GUI

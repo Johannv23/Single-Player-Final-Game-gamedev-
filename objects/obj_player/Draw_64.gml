@@ -1,10 +1,14 @@
 // Limb game - by Johann Varghese, Owen and team
 
-// health bar, top left (GUI coordinates: 1280x704 screen)
-draw_set_color(c_black);
-draw_rectangle(16, 16, 216, 32, false);
-draw_set_color(make_color_rgb(200, 50, 50));
-draw_rectangle(18, 18, 18 + 196 * (hp / max_hp), 30, false);
-draw_set_color(c_white);
+// Health bar (GUI layer).
+var bx = 14;
+var by = 14;
+var bw = 280;
+var bh = 22;
+var pad = 3;
 
-limbs_draw_help();
+draw_set_color(c_black);
+draw_rectangle(bx, by, bx + bw, by + bh, false);
+draw_set_color(make_color_rgb(200, 50, 50));
+draw_rectangle(bx + pad, by + pad, bx + pad + (bw - pad * 2) * (hp / max_hp), by + bh - pad, false);
+draw_set_color(c_white);

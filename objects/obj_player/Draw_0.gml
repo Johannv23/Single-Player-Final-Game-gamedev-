@@ -1,11 +1,14 @@
 // Limb game - by Johann Varghese, Owen and Ben
 
-// shadow on the ground. No torso is drawn: the head, hands and feet are obj_limb instances.
-draw_set_color(c_black);
-draw_set_alpha(0.3);
-draw_ellipse(x - 14, bbox_bottom - 6, x + 14, bbox_bottom + 2, false);
-draw_set_alpha(1);
-draw_set_color(c_white);
-draw_hitbox(c_lime);
+var col = c_white;
+if (hurt_flash > 0) col = c_red;
+draw_sprite_ext(sprite_index, image_index, x, y, side_face, 1, 0, col, 1);
+limbs_draw_ranged_arms_over_player(self); // guns aiming inward - drawn after torso
 
-limbs_tentacle_swing(self, true, tentacle_draw);
+limbs_draw_ability_cooldowns(self);
+limbs_shield_draw(self);
+limbs_metal_shock_draw_all(self);
+limbs_shockwave_draw(self);
+limbs_hook_draw(self);
+
+draw_hitbox(c_lime);

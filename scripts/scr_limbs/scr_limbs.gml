@@ -179,6 +179,7 @@ function limbs_gun_anim_step(limb) {
 function limbs_gun_fire_shot(p, gun) {
     limb_ranged_spawn_projectile(p, gun, obj_proj_gun, GUN_BULLET_SPEED, GUN_BULLET_DMG);
     limbs_gun_anim_start(gun);
+    limb_play("spr_arm_gun", "use");
     gun.gun_ammo -= 1;
     gun.gun_fire_cd = GUN_FIRE_INTERVAL;
     if (gun.gun_ammo <= 0) gun.gun_reload_cd = GUN_RELOAD_CD_FRAMES;
@@ -371,6 +372,7 @@ function limbs_shield_step(p) {
 
         if (limb_arm_slot_key_held(slot)) {
             if (!arm.shield_active) {
+                limb_play("spr_arm_shield", "use");
                 arm.shield_active = true;
                 arm.shield_hold = 0;
             }
@@ -425,6 +427,7 @@ function limbs_metal_shock_step(p) {
         }
 
         if (limb_arm_slot_key_held(slot)) {
+            if (!arm.metal_active) limb_play("spr_arm_metal", "use");
             arm.metal_active = true;
             arm.metal_hold += 1;
             if (arm.metal_hold >= METAL_SHOCK_MAX_HOLD) { // held too long - force cooldown
@@ -490,6 +493,7 @@ function wizard_splash_fx_draw() {
 
 // green circle on the floor - ticks damage like AK bullets
 function limbs_goop_ring_spawn(x, y) {
+    limb_play("spr_leg_goop", "use");
     if (!instance_exists(obj_game)) return;
     array_push(obj_game.goop_rings, {
         x: x,
@@ -560,6 +564,7 @@ function limbs_wizard_step(p) {
         if (limb.wizard_cd > 0) continue;
         if (!limb_arm_slot_key_pressed(slot)) continue;
         limb.wizard_cd = WIZARD_SHOT_CD;
+        limb_play("spr_arm_wizard_arm", "use");
         limb_ranged_spawn_projectile(p, limb, obj_proj_wizard, 5, WIZARD_PROJ_DMG);
     }
 }
@@ -661,12 +666,14 @@ function limbs_tentacle_step(p) {
 
         arm.tentacle_aim = limbs_aim_dir(p);
         arm.tentacle_active = TENTACLE_SWING_LEN;
+        limb_play("spr_arm_tentacle", "use");
         arm.tentacle_cd = LIMB_ABILITY_CD_FRAMES;
         arm.tentacle_hit = [];
     }
 }
 
 function limbs_shockwave_start(p) {
+    limb_play("spr_leg_muscle", "use");
     p.shockwave_timer = SHOCKWAVE_EXPAND_FRAMES;
     p.shockwave_radius = 8;
     p.shockwave_x = p.x;
@@ -835,6 +842,7 @@ function limbs_hook_resolve_target(px, py, tx, ty) {
 }
 
 function limbs_hook_start(p, slot) {
+    limb_play(limb_get_equipped_id(p, slot), "use");
     var t = limbs_hook_resolve_target(p.x, p.y, mouse_x, mouse_y);
     p.hook_tx = t.x;
     p.hook_ty = t.y;
@@ -899,6 +907,7 @@ function limbs_spring_step(p) {
 }
 
 function limbs_spring_start(p) {
+    limb_play("spr_wheel", "use");
     var ix = keyboard_check(ord("D")) - keyboard_check(ord("A"));
     var iy = keyboard_check(ord("S")) - keyboard_check(ord("W"));
     var dir = p.facing * 45;

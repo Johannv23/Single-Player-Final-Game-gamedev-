@@ -272,6 +272,7 @@ function limb_equip(player, slot, sprite, scale = undefined, catalog_id = undefi
     };
     l.equip_sprite(sprite, scale);
     l.equipped = limb_id;
+    limb_play(limb_id, "equip");
     limbs_limb_on_equipped_id(l, limb_id);
     if (limb_id != "spr_arm_default" && limb_id != "spr_leg_default" && limb_id != "base" && limb_id != "") {
         player.limbs_on = true;
@@ -412,4 +413,28 @@ function limb_inventory_grant_all(player) {
         if (limb_catalog_sprite(cat[i].id) == -1) continue;
         array_push(player.limb_inventory, cat[i].id);
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// LIMB SOUNDS - just drop files in _sounds_drop/ and run  python3 _tools/import_sounds.py
+// Naming (no code needed):  snd_<limb id without "spr_">_<event>
+//   events: equip, use          e.g. snd_arm_tentacle_use, snd_leg_goop_equip, snd_wheel_use
+// Generic fallbacks if a limb has none:  snd_limb_equip, snd_limb_use
+// Missing sound = silent, never an error.
+// ---------------------------------------------------------------------------------------------
+function limb_sound(_id, _event) {
+    var base = string_replace(string(_id), "spr_", "");
+    var a = asset_get_index("snd_" + base + "_" + _event);
+    if (a != -1 && audio_exists(a)) return a;
+    a = asset_get_index("snd_limb_" + _event);
+    if (a != -1 && audio_exists(a)) return a;
+    return -1;
+}
+
+function limb_play(_id, _event, _pitch_var = 0.08) {
+    var s = limb_sound(_id, _event);
+    if (s == -1) return -1;
+    var h = audio_play_sound(s, 5, false);
+    audio_sound_pitch(h, random_range(1 - _pitch_var, 1 + _pitch_var));
+    return h;
 }

@@ -1,0 +1,7 @@
+Drop .wav / .ogg / .mp3 files here, then run:  python3 _tools/import_sounds.py   (GameMaker closed)
+
+Name each file  <limb id without spr_>_<event>  ("snd_" is added for you):
+  arm_tentacle_use.wav   arm_gun_use.wav   arm_metal_use.wav   arm_shield_use.wav   arm_wizard_arm_use.wav
+  leg_muscle_use.wav     leg_goop_use.wav  leg_hook_use.wav    leg_spring_use.wav   wheel_use.wav
+  <anything>_equip.wav   e.g. arm_gun_equip.wav
+Fallbacks for every limb without its own:  limb_use.wav, limb_equip.wav

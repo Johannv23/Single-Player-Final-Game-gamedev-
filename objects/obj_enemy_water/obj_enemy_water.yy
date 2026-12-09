@@ -33,8 +33,8 @@
   "resourceVersion":"2.0",
   "solid":false,
   "spriteId":{
-    "name":"spr_enemy_box",
-    "path":"sprites/spr_enemy_box/spr_enemy_box.yy",
+    "name":"spr_enemy_water",
+    "path":"sprites/spr_enemy_water/spr_enemy_water.yy",
   },
   "spriteMaskId":null,
   "visible":true,

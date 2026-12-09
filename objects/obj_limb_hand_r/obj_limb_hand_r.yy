@@ -33,8 +33,13 @@
   "resourceVersion":"2.0",
   "solid":false,
   "spriteId":{
+<<<<<<< Updated upstream:objects/obj_limb_hand_r/obj_limb_hand_r.yy
     "name":"spr_limb_hand",
     "path":"sprites/spr_limb_hand/spr_limb_hand.yy",
+=======
+    "name":"spr_enemy_grunt",
+    "path":"sprites/spr_enemy_grunt/spr_enemy_grunt.yy",
+>>>>>>> Stashed changes:objects/obj_enemy_grunt/obj_enemy_grunt.yy
   },
   "spriteMaskId":null,
   "visible":true,

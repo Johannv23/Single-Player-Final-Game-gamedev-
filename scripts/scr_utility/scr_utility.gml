@@ -1,5 +1,39 @@
 // Limb game - by Johann Varghese, Owen and team
 
+<<<<<<< Updated upstream
+=======
+#macro GAME_UI_TEXT_SCALE 1.32
+// every 15s survived spawn rate bumps (obj_game.difficulty_sec tracks time)
+#macro SPAWN_CHANCE_GRUNT (1 / 4)
+#macro SPAWN_CHANCE_ELEMENT (1 / 3)
+// when an elemental spawns: fire vs water
+#macro SPAWN_ELEMENT_FIRE_CHANCE (3 / 4)
+#macro PLAYER_HURT_KNOCKBACK 6
+#macro SPAWN_RATE_TIER_SEC 15
+#macro SPAWN_RATE_STEP 1.1
+
+function game_set_font() {
+    draw_set_font(font_square);
+}
+
+// damage + i-frames + knockback away from source (wall-aware, like shockwave pushes on enemies)
+function player_hurt(player, amount, from_x, from_y) {
+    if (!instance_exists(player) || player.invuln > 0) return false;
+    player.hp -= amount;
+    player.invuln = 40;
+    player.hurt_flash = 12;
+    var push = point_direction(from_x, from_y, player.x, player.y);
+    var kx = lengthdir_x(PLAYER_HURT_KNOCKBACK, push);
+    var ky = lengthdir_y(PLAYER_HURT_KNOCKBACK, push);
+    if (!place_meeting(player.x + kx, player.y, obj_wall)) player.x += kx;
+    if (!place_meeting(player.x, player.y + ky, obj_wall)) player.y += ky;
+    player.hsp = lengthdir_x(PLAYER_HURT_KNOCKBACK * 0.4, push);
+    player.vsp = lengthdir_y(PLAYER_HURT_KNOCKBACK * 0.4, push);
+    juice_shake(0.1);
+    return true;
+}
+
+>>>>>>> Stashed changes
 // move a value toward a target by a fixed amount, without overshooting
 function approach(_start, _end, _amount) {
     if (_start < _end) return min(_start + _amount, _end);

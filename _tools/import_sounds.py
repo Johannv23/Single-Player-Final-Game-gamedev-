@@ -6,7 +6,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 drop = os.path.join(root, "_sounds_drop"); done = os.path.join(drop, "done")
 os.makedirs(done, exist_ok=True)
 LIMBS = ["arm_tentacle","arm_gun","arm_metal","arm_shield","arm_wizard_arm","arm_default","leg_muscle","leg_goop","leg_hook","leg_spring","leg_sonic","wheel","leg_default","limb"]
-EVENTS = ["use","equip","loop","hit","death"]
+EVENTS = ["use","equip","loop","hit","death","hold"]
 VALID = {f"snd_{l}_{e}" for l in LIMBS for e in EVENTS}
 n_new = 0
 for f in sorted(os.listdir(drop)):

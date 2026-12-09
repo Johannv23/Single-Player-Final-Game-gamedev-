@@ -9,3 +9,5 @@ Fallbacks for every limb without its own:  limb_use.wav, limb_equip.wav
 Looping while equipped (passives like the sonic leg): <limb>_loop.wav  e.g. leg_sonic_loop.wav
 
 Hit / kill sounds: limb_hit.wav, limb_death.wav play for any limb; per limb override: arm_gun_hit.wav, leg_goop_death.wav, ...
+
+Held abilities (loops only while the button is held, e.g. the metal zap): arm_metal_hold.wav

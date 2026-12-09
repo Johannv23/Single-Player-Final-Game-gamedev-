@@ -484,3 +484,22 @@ function limb_loop_set(_player, _slot, _id) {
     if (a == -1 || !audio_exists(a)) return;
     _player.limb_loops[$ _slot] = { id: _id, h: audio_play_sound(a, 4, true) };
 }
+
+// sound that loops only WHILE an ability is held (e.g. metal zap): name it  <limb>_hold  (arm_metal_hold.wav)
+function limb_hold_start(_inst, _id) {
+    if (variable_instance_exists(_inst, "hold_snd") && _inst.hold_snd != -1) return; // already playing
+    var name = "snd_" + string_replace(string(_id), "spr_", "") + "_hold";
+    var a = asset_get_index(name);
+    if (a == -1 || !audio_exists(a)) {
+        if (LIMB_SOUND_DEBUG) show_debug_message("[sound] " + name + " not found - silent");
+        return;
+    }
+    if (LIMB_SOUND_DEBUG) show_debug_message("[sound] " + name + " -> looping");
+    _inst.hold_snd = audio_play_sound(a, 6, true);
+}
+
+function limb_hold_stop(_inst) {
+    if (!variable_instance_exists(_inst, "hold_snd") || _inst.hold_snd == -1) return;
+    audio_stop_sound(_inst.hold_snd);
+    _inst.hold_snd = -1;
+}

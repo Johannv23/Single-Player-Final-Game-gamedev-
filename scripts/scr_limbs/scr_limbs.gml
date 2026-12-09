@@ -59,6 +59,7 @@ function limbs_limb_abilities_reset(limb) {
     limb.metal_active = false;
     limb.metal_hold = 0;
     limb.metal_cd = 0;
+    limb_hold_stop(limb);
     limb.metal_draw_seed = irandom(10000);
     if (variable_instance_exists(limb, "metal_hit_map") && ds_exists(limb.metal_hit_map, ds_type_map)) {
         ds_map_destroy(limb.metal_hit_map);
@@ -443,12 +444,13 @@ function limbs_metal_shock_step(p) {
         if (arm.metal_cd > 0) {
             arm.metal_cd -= 1;
             arm.metal_active = false;
+            limb_hold_stop(arm);
             arm.metal_hold = 0;
             continue;
         }
 
         if (limb_arm_slot_key_held(slot)) {
-            if (!arm.metal_active) { limb_play("spr_arm_metal", "use"); juice_flash(METAL_SHOCK_COL, 0.15); juice_shake(0.15); }
+            if (!arm.metal_active) { limb_play("spr_arm_metal", "use"); limb_hold_start(arm, "spr_arm_metal"); juice_flash(METAL_SHOCK_COL, 0.15); juice_shake(0.15); }
             arm.metal_active = true;
             arm.metal_hold += 1;
             juice_shake(0.025);
@@ -457,6 +459,7 @@ function limbs_metal_shock_step(p) {
                 arm.metal_active = false;
                 arm.metal_hold = 0;
                 arm.metal_cd = METAL_SHOCK_COOLDOWN;
+                limb_hold_stop(arm);
                 continue;
             }
             arm.ranged_weapon_pose = limb_ranged_weapon_solve(arm.shoulder_x, arm.shoulder_y,
@@ -468,6 +471,7 @@ function limbs_metal_shock_step(p) {
         } else {
             arm.metal_active = false;
             arm.metal_hold = 0;
+            limb_hold_stop(arm);
         }
     }
 }

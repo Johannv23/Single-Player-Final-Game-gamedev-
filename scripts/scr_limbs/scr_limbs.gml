@@ -178,6 +178,7 @@ function limbs_gun_anim_step(limb) {
 
 function limbs_gun_fire_shot(p, gun) {
     limb_ranged_spawn_projectile(p, gun, obj_proj_gun, GUN_BULLET_SPEED, GUN_BULLET_DMG);
+    limbs_gun_fire_juice(gun);
     limbs_gun_anim_start(gun);
     limb_play("spr_arm_gun", "use");
     gun.gun_ammo -= 1;
@@ -232,13 +233,21 @@ function limbs_metal_shock_cds_tick(limb) {
 function limbs_metal_shock_damage_enemy(limb, enemy) {
     limbs_metal_hit_map_ensure(limb);
     if (ds_map_exists(limb.metal_hit_map, enemy)) return; // 1 hit per second per enemy max
-    enemy.take_damage(METAL_SHOCK_DAMAGE);
+    enemy.take_damage(METAL_SHOCK_DAMAGE, METAL_SHOCK_COL, -1, "spr_arm_metal");
+    if (instance_exists(enemy)) {
+        enemy.stun = 14;
+        juice_burst(enemy.x, enemy.y, METAL_SHOCK_COL, 10, -1, 180, 1.5, 4, 12, 2);
+        juice_ring(enemy.x, enemy.y, 3, 22, 8, METAL_SHOCK_COL, 1);
+    }
+    juice_shake(0.2);
+    juice_hitstop(2);
     limb.metal_hit_map[? enemy] = METAL_SHOCK_HIT_INTERVAL;
 }
 
 function limbs_metal_shock_hits(p, limb, x1, y1, x2, y2) {
     if (!limb.metal_active) return;
     limbs_metal_shock_cds_tick(limb);
+    if (irandom(1) == 0) juice_burst(x1, y1, METAL_SHOCK_COL, 2, -1, 180, 0.8, 2.5, 8, 2);
     var len = point_distance(x1, y1, x2, y2);
     var steps = max(1, ceil(len / 10)); // sample circles along the zap line
     var list = ds_list_create();
@@ -343,6 +352,11 @@ function limbs_shield_push_enemies(p, r) {
         if (dist < 1) dir = random(360);
         var kx = lengthdir_x(SHIELD_PUSH_FORCE, dir);
         var ky = lengthdir_y(SHIELD_PUSH_FORCE, dir);
+        if (irandom(3) == 0) {   // ripple where the enemy hits the bubble
+            var rx = p.x + lengthdir_x(r, dir), ry = p.y + lengthdir_y(r, dir);
+            juice_ring(rx, ry, 2, 10, 8, c_white, 1);
+            juice_burst(rx, ry, c_white, 2, dir, 40, 1, 2.5, 8, 2);
+        }
         if (dist < r) {
             limbs_shield_place_on_ring(p, e, r + 6);
         }
@@ -382,10 +396,17 @@ function limbs_shield_step(p) {
 
             if (arm.shield_hold == 1) {
                 limbs_shield_eject_inside(p, SHIELD_RADIUS); // first frame - kick anyone already inside
+                juice_ring(p.x, p.y, 8, SHIELD_RADIUS + 6, 14, c_white, 2);
+                juice_burst(p.x, p.y, c_white, 14, -1, 180, 1.5, 3.5, 14, 2);
+                juice_shake(0.12);
             }
             limbs_shield_push_enemies(p, SHIELD_RADIUS);
 
             if (arm.shield_use_total >= SHIELD_MAX_USE) {
+                juice_burst(p.x, p.y, c_white, 24, -1, 180, 2, 5, 20, 2.5);   // bubble pops
+                juice_ring(p.x, p.y, SHIELD_RADIUS, SHIELD_RADIUS + 24, 12, c_white, 2);
+                juice_flash(c_white, 0.15);
+                juice_shake(0.25);
                 arm.shield_active = false;
                 arm.shield_hold = 0;
                 arm.shield_use_total = 0;
@@ -427,9 +448,11 @@ function limbs_metal_shock_step(p) {
         }
 
         if (limb_arm_slot_key_held(slot)) {
-            if (!arm.metal_active) limb_play("spr_arm_metal", "use");
+            if (!arm.metal_active) { limb_play("spr_arm_metal", "use"); juice_flash(METAL_SHOCK_COL, 0.15); juice_shake(0.15); }
             arm.metal_active = true;
             arm.metal_hold += 1;
+            juice_shake(0.025);
+            if (irandom(5) == 0) juice_flash(METAL_SHOCK_COL, 0.05);
             if (arm.metal_hold >= METAL_SHOCK_MAX_HOLD) { // held too long - force cooldown
                 arm.metal_active = false;
                 arm.metal_hold = 0;
@@ -461,6 +484,13 @@ function limbs_metal_shock_draw_all(p) {
         var pose = arm.ranged_weapon_pose;
         var shock_end = limbs_metal_shock_line_end(pose);
         limbs_metal_shock_draw_zap(pose.muzzle_x, pose.muzzle_y, shock_end.x, shock_end.y, arm.metal_draw_seed, frame + i * 17);
+        gpu_set_blendmode(bm_add);   // flickering glow at the muzzle
+        draw_set_color(METAL_SHOCK_COL);
+        draw_set_alpha(0.25 + random(0.25));
+        draw_circle(pose.muzzle_x, pose.muzzle_y, 6 + random(4), false);
+        draw_set_alpha(1);
+        gpu_set_blendmode(bm_normal);
+        draw_set_color(c_white);
     }
 }
 
@@ -494,6 +524,9 @@ function wizard_splash_fx_draw() {
 // green circle on the floor - ticks damage like AK bullets
 function limbs_goop_ring_spawn(x, y) {
     limb_play("spr_leg_goop", "use");
+    juice_burst(x, y, GOOP_RING_COL, 16, -1, 180, 1, 3.5, 20, 3);
+    juice_ring(x, y, 4, GOOP_RING_RADIUS, 18, GOOP_RING_COL, 2);
+    juice_shake(0.12);
     if (!instance_exists(obj_game)) return;
     array_push(obj_game.goop_rings, {
         x: x,
@@ -506,21 +539,31 @@ function limbs_goop_ring_spawn(x, y) {
 function goop_rings_step() {
     if (!instance_exists(obj_game)) return;
     var rings = obj_game.goop_rings;
+    var gcol = GOOP_RING_COL;
     for (var i = array_length(rings) - 1; i >= 0; i--) {
         var r = rings[i];
         r.life -= 1;
         if (r.life <= 0) {
+            juice_burst(r.x, r.y, gcol, 10, -1, 180, 0.5, 2, 20, 2.5);
             array_delete(rings, i, 1);
             continue;
         }
+        if (irandom(3) == 0) {   // bubbles rising out of the puddle
+            var ba = random(360);
+            var bd = sqrt(random(1)) * GOOP_RING_RADIUS;
+            juice_part(r.x + lengthdir_x(bd, ba), r.y + lengthdir_y(bd, ba) * 0.8, random_range(-0.15, 0.15),
+                random_range(-0.6, -0.25), gcol, random_range(22, 36), random_range(2, 3.5), 0.99, 0, true);
+        }
         r.tick -= 1;
-        if (r.tick > 0) continue;
-        r.tick = GOOP_RING_TICK_FRAMES; // ~once per second while enemy stands in it
+        var ticking = (r.tick <= 0);
+        if (ticking) r.tick = GOOP_RING_TICK_FRAMES; // ~once per second while enemy stands in it
         var list = ds_list_create();
         collision_circle_list(r.x, r.y, GOOP_RING_RADIUS, obj_enemy, false, true, list, false);
         for (var j = 0; j < ds_list_size(list); j++) {
             var e = list[| j];
-            if (instance_exists(e)) e.take_damage(GUN_BULLET_DMG);
+            if (!instance_exists(e)) continue;
+            e.goop_t = 6;   // green tint while standing in it
+            if (ticking) e.take_damage(GUN_BULLET_DMG, gcol, -1, "spr_leg_goop");
         }
         ds_list_destroy(list);
     }
@@ -541,6 +584,13 @@ function goop_rings_draw() {
 
 function wizard_proj_splash(x, y, damage) {
     wizard_proj_splash_vfx(x, y);
+    var wcol = make_color_rgb(255, 90, 40);
+    juice_burst(x, y, wcol, 28, -1, 180, 1.5, 5.5, 24, 3);
+    juice_burst(x, y, make_color_rgb(255, 220, 120), 12, -1, 180, 1, 4, 16, 2);
+    juice_ring(x, y, 6, WIZARD_SPLASH_RADIUS, 16, make_color_rgb(255, 120, 50), 3);
+    juice_flash(make_color_rgb(255, 140, 60), 0.18);
+    juice_shake(0.4);
+    juice_hitstop(2);
     var hits = ds_list_create();
     var n = collision_circle_list(x, y, WIZARD_SPLASH_RADIUS, obj_enemy, false, true, hits, false);
     for (var i = 0; i < n; i++) {
@@ -548,7 +598,7 @@ function wizard_proj_splash(x, y, damage) {
         if (!instance_exists(e)) continue;
         var dist = point_distance(x, y, e.x, e.y);
         var falloff = 1 - clamp(dist / WIZARD_SPLASH_RADIUS, 0, 1) * 0.55;
-        e.take_damage(max(1, round(damage * falloff)));
+        e.take_damage(max(1, round(damage * falloff)), wcol, point_direction(x, y, e.x, e.y), "spr_arm_wizard_arm");
     }
     ds_list_destroy(hits);
 }
@@ -566,6 +616,7 @@ function limbs_wizard_step(p) {
         limb.wizard_cd = WIZARD_SHOT_CD;
         limb_play("spr_arm_wizard_arm", "use");
         limb_ranged_spawn_projectile(p, limb, obj_proj_wizard, 5, WIZARD_PROJ_DMG);
+        limbs_wizard_fire_juice(limb);
     }
 }
 
@@ -634,6 +685,9 @@ function limbs_tentacle_swing_hit_limb(p, limb, frames_left) {
     if (frames_left <= 0) return;
     if (!variable_instance_exists(limb, "tentacle_hit")) limb.tentacle_hit = [];
     var pose = limbs_tentacle_swing_pose_limb(p, limb, frames_left);
+    var tcol = make_color_rgb(190, 90, 255);
+    juice_ghost(spr_arm_tentacle, 0, pose.draw_x, pose.draw_y, pose.scale, pose.scale, pose.angle, tcol, 9, false, true);
+    juice_burst(pose.tip_x, pose.tip_y, tcol, 1, -1, 180, 0.3, 1.2, 12, 2.5);
     var list = ds_list_create();
     collision_line_list(pose.socket_x, pose.socket_y, pose.tip_x, pose.tip_y,
         obj_enemy, false, true, list, false);
@@ -643,7 +697,9 @@ function limbs_tentacle_swing_hit_limb(p, limb, frames_left) {
         var e = list[| i];
         if (array_contains(limb.tentacle_hit, e)) continue;
         array_push(limb.tentacle_hit, e);
-        e.take_damage(TENTACLE_SWING_DAMAGE);
+        e.take_damage(TENTACLE_SWING_DAMAGE, tcol, point_direction(pose.socket_x, pose.socket_y, e.x, e.y), "spr_arm_tentacle");
+        juice_shake(0.15);
+        juice_hitstop(2);
     }
     ds_list_destroy(list);
 }
@@ -667,6 +723,7 @@ function limbs_tentacle_step(p) {
         arm.tentacle_aim = limbs_aim_dir(p);
         arm.tentacle_active = TENTACLE_SWING_LEN;
         limb_play("spr_arm_tentacle", "use");
+        juice_shake(0.12);
         arm.tentacle_cd = LIMB_ABILITY_CD_FRAMES;
         arm.tentacle_hit = [];
     }
@@ -679,6 +736,10 @@ function limbs_shockwave_start(p) {
     p.shockwave_x = p.x;
     p.shockwave_y = p.y;
     p.shockwave_hit = [];
+    juice_shake(0.5);
+    juice_flash(c_white, 0.2);
+    juice_dust(p.x, p.y + 8, 16, 14);
+    juice_ring(p.x, p.y, 6, p.shockwave_radius_max, 30, make_color_rgb(255, 170, 70), 3);
 }
 
 function limbs_shockwave_step(p) {
@@ -686,6 +747,11 @@ function limbs_shockwave_step(p) {
     p.shockwave_radius = min(p.shockwave_radius + SHOCKWAVE_RADIUS_GROW, p.shockwave_radius_max);
     p.shockwave_timer -= 1;
     if (p.shockwave_radius >= p.shockwave_radius_max) p.shockwave_timer = 0;
+    for (var di = 0; di < 2; di++) {   // dust kicked up along the ring edge
+        var da = random(360);
+        juice_part(p.shockwave_x + lengthdir_x(p.shockwave_radius, da), p.shockwave_y + lengthdir_y(p.shockwave_radius, da),
+            lengthdir_x(0.6, da), lengthdir_y(0.6, da) - 0.3, make_color_rgb(190, 180, 165), 20, 3, 0.9, 0, false);
+    }
     var ring = 16;
     var list = ds_list_create();
     collision_circle_list(p.shockwave_x, p.shockwave_y, p.shockwave_radius + ring, obj_enemy, false, true, list, false);
@@ -695,7 +761,9 @@ function limbs_shockwave_step(p) {
         if (d < p.shockwave_radius - ring) continue;
         if (array_contains(p.shockwave_hit, e)) continue;
         array_push(p.shockwave_hit, e);
-        e.take_damage(SHOCKWAVE_DAMAGE);
+        e.take_damage(SHOCKWAVE_DAMAGE, make_color_rgb(255, 170, 70), point_direction(p.shockwave_x, p.shockwave_y, e.x, e.y), "spr_leg_muscle");
+        juice_shake(0.25);
+        juice_hitstop(2);
         if (instance_exists(e)) {
             var push = point_direction(p.shockwave_x, p.shockwave_y, e.x, e.y);
             var kx = lengthdir_x(SHOCKWAVE_KNOCKBACK, push);
@@ -846,6 +914,9 @@ function limbs_hook_start(p, slot) {
     var t = limbs_hook_resolve_target(p.x, p.y, mouse_x, mouse_y);
     p.hook_tx = t.x;
     p.hook_ty = t.y;
+    juice_burst(p.hook_tx, p.hook_ty, make_color_rgb(200, 205, 215), 10, -1, 180, 1, 3.5, 14, 2);
+    juice_ring(p.hook_tx, p.hook_ty, 2, 14, 10, make_color_rgb(200, 205, 215), 2);
+    juice_shake(0.1);
     p.hook_active = true;
     p.hook_slot = slot;
     p.hsp = 0;
@@ -859,10 +930,13 @@ function limbs_hook_step(p) {
     if (!p.hook_active) return false;
 
     p.invuln = max(p.invuln, 2);
+    juice_ghost(p.sprite_index, p.image_index, p.x, p.y, p.side_face, 1, 0, make_color_rgb(150, 220, 255), 8, false, true);
     var remain = point_distance(p.x, p.y, p.hook_tx, p.hook_ty);
     if (remain <= LEG_HOOK_SPEED) {
         move_displace_inst(p, p.hook_tx - p.x, p.hook_ty - p.y);
         move_unstick_inst(p); // don't stay glued to wall at end of pull
+        juice_dust(p.x, p.y + 8, 8, 10);
+        juice_shake(0.12);
         p.hook_active = false;
         p.hook_slot = "";
         return false;
@@ -895,6 +969,8 @@ function limbs_spring_step(p) {
     if (p.spring_timer <= 0) return false;
 
     p.invuln = max(p.invuln, p.spring_timer);
+    juice_ghost(p.sprite_index, p.image_index, p.x, p.y, p.side_face, 1, 0, c_white, 9, false, true);
+    juice_dust(p.x, p.y + 8, 1, 4);
     var sp = 10;
     var dx = lengthdir_x(sp, p.spring_dir);
     var dy = lengthdir_y(sp, p.spring_dir);
@@ -908,6 +984,8 @@ function limbs_spring_step(p) {
 
 function limbs_spring_start(p) {
     limb_play("spr_wheel", "use");
+    juice_dust(p.x, p.y + 8, 10, 10);
+    juice_shake(0.08);
     var ix = keyboard_check(ord("D")) - keyboard_check(ord("A"));
     var iy = keyboard_check(ord("S")) - keyboard_check(ord("W"));
     var dir = p.facing * 45;
@@ -988,4 +1066,28 @@ function limbs_draw_ability_cooldowns(p) {
         var limb = variable_instance_get(p, slot);
         row = limbs_draw_limb_cooldowns(p, limb, slot, row);
     }
+}
+
+// ---------------- juice helpers ----------------
+
+function limbs_gun_fire_juice(gun) {
+    var pose = gun.ranged_weapon_pose;
+    if (is_undefined(pose)) return;
+    var d = pose.aim;
+    var gcol = make_color_rgb(255, 220, 110);
+    juice_burst(pose.muzzle_x, pose.muzzle_y, gcol, 6, d, 22, 1.5, 4, 8, 2.5);
+    juice_burst(pose.muzzle_x, pose.muzzle_y, c_white, 2, d, 10, 2, 4, 6, 3);
+    juice_ring(pose.muzzle_x, pose.muzzle_y, 2, 9, 6, gcol, 1);
+    juice_shell(pose.muzzle_x, pose.muzzle_y, d);
+    juice_shake(0.07);
+}
+
+function limbs_wizard_fire_juice(limb) {
+    var pose = limb.ranged_weapon_pose;
+    if (is_undefined(pose)) return;
+    var wcol = make_color_rgb(255, 90, 40);
+    juice_burst(pose.muzzle_x, pose.muzzle_y, wcol, 12, pose.aim, 50, 1, 3.5, 16, 3);
+    juice_ring(pose.muzzle_x, pose.muzzle_y, 2, 16, 10, wcol, 2);
+    juice_flash(wcol, 0.05);
+    juice_shake(0.1);
 }

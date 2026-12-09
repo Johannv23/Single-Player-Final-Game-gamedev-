@@ -7,6 +7,10 @@ hp = max_hp;
 element = "none";                   // "fire" or "water": obj_lighting gives each its own glow
 col = c_white;                      // body colour (the sprite is white and tinted)
 hit_flash = 0;
+sq_x = 1;                           // squash & stretch on hit (juice)
+sq_y = 1;
+stun = 0;                           // frames frozen (metal zap)
+goop_t = 0;                         // green tint while standing in goop
 touch_damage = 10;
 
 mask_index = spr_enemy_box;
@@ -17,8 +21,16 @@ path_ok = false;
 path_i = 1;
 path_t = irandom(20);
 
-function take_damage(d) {
+// _col / _dir / _src are juice info: hit colour, direction the hit travels (-1 = none), limb id for the hit sound
+function take_damage(d, _col = c_white, _dir = -1, _src = "limb") {
+    if (hp <= 0) return; // already dying this frame
     hp -= d;
     hit_flash = 6;
-    if (hp <= 0) instance_destroy();
+    juice_hit(self, d, _col, _dir);
+    limb_play(_src, "hit", 0.12);
+    if (hp <= 0) {
+        juice_enemy_death(self, _col, _dir);
+        limb_play(_src, "death", 0.1);
+        instance_destroy();
+    }
 }

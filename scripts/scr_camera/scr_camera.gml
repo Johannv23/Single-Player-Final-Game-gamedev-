@@ -63,5 +63,11 @@ function camera_update(o) {
     if (max_y < 0) view_y = max_y * 0.5;
     else view_y = clamp(view_y, 0, max_y);
 
+    // screen shake (scr_juice)
+    if (variable_global_exists("juice")) {
+        view_x += global.juice.shake_x;
+        view_y += global.juice.shake_y;
+    }
+
     camera_set_view_pos(cam, view_x, view_y);
 }

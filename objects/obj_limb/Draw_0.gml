@@ -1,4 +1,4 @@
-// art faces right, origin on shoulder/hip; (x,y) is the socket
+	// art faces right, origin on shoulder/hip; (x,y) is the socket
 
 if (!instance_exists(owner)) exit;
 if (limbs_limb_hook_hidden(owner, self)) exit;

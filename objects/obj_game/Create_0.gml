@@ -34,6 +34,9 @@ cleared = false;
 difficulty_sec = 0;
 difficulty_tick = 0;
 
+// juice (shake / particles / numbers) - above the lighting overlay
+if (!instance_exists(obj_juice)) instance_create_depth(0, 0, -16000, obj_juice);
+
 // lighting overlay (created last)
 instance_create_depth(0, 0, -15000, obj_lighting);
 

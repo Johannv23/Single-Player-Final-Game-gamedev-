@@ -265,6 +265,7 @@ function limb_equip(player, slot, sprite, scale = undefined, catalog_id = undefi
     if (is_undefined(catalog_id) || catalog_id == "") limb_id = sprite_get_name(sprite);
 
     limb_loadout_init(player);
+    var prev_id = player.limb_loadout[$ slot].id;
     player.limb_loadout[$ slot] = {
         sprite: sprite,
         scale: scale,
@@ -273,6 +274,8 @@ function limb_equip(player, slot, sprite, scale = undefined, catalog_id = undefi
     l.equip_sprite(sprite, scale);
     l.equipped = limb_id;
     limb_play(limb_id, "equip");
+    if (prev_id != limb_id && limb_id != "spr_arm_default" && limb_id != "spr_leg_default" && limb_id != "base" && limb_id != "") juice_equip_fx(l);
+    limb_loop_set(player, slot, limb_id);
     limbs_limb_on_equipped_id(l, limb_id);
     if (limb_id != "spr_arm_default" && limb_id != "spr_leg_default" && limb_id != "base" && limb_id != "") {
         player.limbs_on = true;
@@ -326,6 +329,7 @@ function limb_loadout_apply(player) {
 function limb_unequip(player, slot) {
     if (!variable_instance_exists(player, slot)) return;
     var l = variable_instance_get(player, slot);
+    limb_loop_set(player, slot, "");
     if (instance_exists(l)) {
         l.unequip();
         limb_loadout_init(player);
@@ -437,4 +441,19 @@ function limb_play(_id, _event, _pitch_var = 0.08) {
     var h = audio_play_sound(s, 5, false);
     audio_sound_pitch(h, random_range(1 - _pitch_var, 1 + _pitch_var));
     return h;
+}
+
+// looping sound while a limb is equipped: name it  <limb>_loop  (e.g. leg_sonic_loop.wav). One loop per slot.
+function limb_loop_set(_player, _slot, _id) {
+    if (!variable_instance_exists(_player, "limb_loops")) _player.limb_loops = {};
+    var old = _player.limb_loops[$ _slot];
+    if (!is_undefined(old)) {
+        if (old.id == _id) return; // same limb re-applied - keep it playing
+        audio_stop_sound(old.h);
+        _player.limb_loops[$ _slot] = undefined;
+    }
+    if (_id == "") return;
+    var a = asset_get_index("snd_" + string_replace(string(_id), "spr_", "") + "_loop");
+    if (a == -1 || !audio_exists(a)) return;
+    _player.limb_loops[$ _slot] = { id: _id, h: audio_play_sound(a, 4, true) };
 }

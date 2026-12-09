@@ -80,6 +80,8 @@ function limb_ui_set_projectiles_paused(paused) {
 }
 
 function game_paused() {
+    // hit-stop / slow-mo (scr_juice)
+    if (variable_global_exists("juice") && (global.juice.hitstop > 0 || global.juice.slow_skip)) return true;
     if (variable_global_exists("limb_inventory_paused") && global.limb_inventory_paused) {
         return true;
     }

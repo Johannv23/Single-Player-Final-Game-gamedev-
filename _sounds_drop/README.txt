@@ -5,3 +5,7 @@ Name each file  <limb id without spr_>_<event>  ("snd_" is added for you):
   leg_muscle_use.wav     leg_goop_use.wav  leg_hook_use.wav    leg_spring_use.wav   wheel_use.wav
   <anything>_equip.wav   e.g. arm_gun_equip.wav
 Fallbacks for every limb without its own:  limb_use.wav, limb_equip.wav
+
+Looping while equipped (passives like the sonic leg): <limb>_loop.wav  e.g. leg_sonic_loop.wav
+
+Hit / kill sounds: limb_hit.wav, limb_death.wav play for any limb; per limb override: arm_gun_hit.wav, leg_goop_death.wav, ...

@@ -33,6 +33,7 @@ if (state == "rest") {
     ext = clamp(ext, 0, 1);
     x = sx + lengthdir_x(punch_reach * ext, punch_dir);
     y = sy + lengthdir_y(punch_reach * ext, punch_dir);
+    if (ext > 0.15 && ext < 1) juice_ghost(sprite_index, image_index, x, y, limb_draw_xscale(side, 1, arm_scale), arm_scale, 0, c_white, 7, false, true);
 
     if (punch_t <= punch_out + punch_hold) {
         var hits = ds_list_create();
@@ -41,7 +42,9 @@ if (state == "rest") {
             var e = hits[| i];
             if (array_contains(punch_hit, e)) continue;
             array_push(punch_hit, e);
-            e.take_damage(punch_damage);
+            e.take_damage(punch_damage, c_white, punch_dir, "spr_arm_default");
+            juice_shake(0.22);
+            juice_hitstop(2);
             if (instance_exists(e)) {
                 var kx = lengthdir_x(punch_knock, punch_dir), ky = lengthdir_y(punch_knock, punch_dir);
                 if (!place_meeting(e.x + kx, e.y, obj_wall)) e.x += kx;

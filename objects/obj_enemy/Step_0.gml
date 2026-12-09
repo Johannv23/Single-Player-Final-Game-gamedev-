@@ -3,6 +3,14 @@
 if (game_paused()) exit;
 
 if (hit_flash > 0) hit_flash -= 1;
+if (goop_t > 0) goop_t -= 1;
+sq_x = lerp(sq_x, 1, 0.3);   // squash pops back
+sq_y = lerp(sq_y, 1, 0.3);
+if (stun > 0) {              // zapped - frozen in place, jittering
+    stun -= 1;
+    if (stun mod 2 == 0) sq_x = 1.12;
+    exit;
+}
 if (!instance_exists(obj_player)) exit;
 
 var tx = obj_player.x, ty = obj_player.y;

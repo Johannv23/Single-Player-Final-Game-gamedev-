@@ -35,6 +35,8 @@
   },
   "name":"limbgame",
   "resources":[
+    {"id":{"name":"obj_juice","path":"objects/obj_juice/obj_juice.yy",},},
+    {"id":{"name":"scr_juice","path":"scripts/scr_juice/scr_juice.yy",},},
     {"id":{"name":"font_square","path":"fonts/font_square/font_square.yy",},},
     {"id":{"name":"obj_block","path":"objects/obj_block/obj_block.yy",},},
     {"id":{"name":"obj_camera","path":"objects/obj_camera/obj_camera.yy",},},

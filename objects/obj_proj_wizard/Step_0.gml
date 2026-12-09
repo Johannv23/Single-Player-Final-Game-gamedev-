@@ -11,6 +11,7 @@ x += lengthdir_x(bolt_speed, direction);
 y += lengthdir_y(bolt_speed, direction);
 pause_bolt_x = x;
 pause_bolt_y = y;
+juice_burst(x, y, make_color_rgb(255, 120, 50), 2, -1, 180, 0, 0.8, 10, 3);   // fire trail
 
 if (!target_player) {
     life -= 1;

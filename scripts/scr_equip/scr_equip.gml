@@ -426,13 +426,40 @@ function limb_inventory_grant_all(player) {
 // Generic fallbacks if a limb has none:  snd_limb_equip, snd_limb_use
 // Missing sound = silent, never an error.
 // ---------------------------------------------------------------------------------------------
+#macro LIMB_SOUND_DEBUG true   // prints what every limb sound looks for into the Output window; set false when it works
+
 function limb_sound(_id, _event) {
     var base = string_replace(string(_id), "spr_", "");
-    var a = asset_get_index("snd_" + base + "_" + _event);
-    if (a != -1 && audio_exists(a)) return a;
-    a = asset_get_index("snd_limb_" + _event);
-    if (a != -1 && audio_exists(a)) return a;
+    var name = "snd_" + base + "_" + _event;
+    var a = asset_get_index(name);
+    if (a != -1 && audio_exists(a)) {
+        if (LIMB_SOUND_DEBUG) show_debug_message("[sound] " + name + " -> playing");
+        return a;
+    }
+    var fb = "snd_limb_" + _event;
+    a = asset_get_index(fb);
+    if (a != -1 && audio_exists(a)) {
+        if (LIMB_SOUND_DEBUG) show_debug_message("[sound] " + name + " not found, playing fallback " + fb);
+        return a;
+    }
+    if (LIMB_SOUND_DEBUG) show_debug_message("[sound] " + name + " not found (and no " + fb + ") - silent");
     return -1;
+}
+
+// once at startup: lists every limb sound the game can see
+function limb_sound_report() {
+    if (!LIMB_SOUND_DEBUG) return;
+    var names = ["arm_default","arm_tentacle","arm_gun","arm_metal","arm_shield","arm_wizard_arm","leg_default","leg_muscle","leg_goop","leg_hook","leg_spring","leg_sonic","wheel","limb"];
+    var events = ["use","equip","loop","hit","death"];
+    var found = 0;
+    for (var i = 0; i < array_length(names); i++) {
+        for (var e = 0; e < array_length(events); e++) {
+            var n = "snd_" + names[i] + "_" + events[e];
+            var a = asset_get_index(n);
+            if (a != -1 && audio_exists(a)) { found += 1; show_debug_message("[sound] found " + n); }
+        }
+    }
+    show_debug_message("[sound] startup: " + string(found) + " limb sounds found in the project" + ((found == 0) ? " - none imported, or the names are wrong" : ""));
 }
 
 function limb_play(_id, _event, _pitch_var = 0.08) {

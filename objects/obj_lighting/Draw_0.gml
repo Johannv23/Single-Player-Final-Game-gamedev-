@@ -54,6 +54,11 @@ with (obj_enemy) {
     else if (element == "water") c = other.col_water;
     draw_circle_colour(x - cx, y - cy, 72 * b, c, c_black, false);
 }
+// health pickups — soft red glow (like enemy pools)
+with (obj_health_pickup) {
+    draw_circle_colour(x - cx, y - cy, 48 * other.light_boost,
+        make_color_rgb(255, 110, 120), c_black, false);
+}
 
 // doors: dim red while locked, bright gold when open
 with (obj_door) {

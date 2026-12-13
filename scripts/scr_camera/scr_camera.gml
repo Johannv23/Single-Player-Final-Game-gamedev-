@@ -15,7 +15,7 @@ function camera_init(o) {
     camera_sync_view_aspect(o);
 }
 
-/// @desc Match cam_view_h to cam_port aspect (same as 640x352 / 1280x704).
+/// Match cam_view_h to cam_port aspect (same as 640x352 / 1280x704).
 function camera_sync_view_aspect(o) {
     o.cam_view_h = round(o.cam_view_w * o.cam_port_h / o.cam_port_w);
 }

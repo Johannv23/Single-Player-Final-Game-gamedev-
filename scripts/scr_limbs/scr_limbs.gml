@@ -473,6 +473,30 @@ function limbs_shield_eject_inside(p, r) {
     ds_list_destroy(list);
 }
 
+function limbs_shield_destroy_projectiles(p, r) {
+    with (obj_proj_wizard) {
+        if (target_player && point_distance(x, y, p.x, p.y) <= r) {
+            juice_burst(x, y, c_white, 6, -1, 180, 0.6, 2.5, 10, 2);
+            instance_destroy();
+        }
+    }
+    with (obj_proj_gun) {
+        if (point_distance(x, y, p.x, p.y) <= r) {
+            juice_burst(x, y, c_white, 4, -1, 180, 0.5, 2, 8, 2);
+            instance_destroy();
+        }
+    }
+    var seed_obj = asset_get_index("obj_proj_flower_seed");
+    if (seed_obj != -1 && object_exists(seed_obj)) {
+        with (seed_obj) {
+            if (point_distance(x, y, p.x, p.y) <= r) {
+                juice_burst(x, y, c_white, 4, -1, 180, 0.5, 2, 8, 2);
+                instance_destroy();
+            }
+        }
+    }
+}
+
 function limbs_shield_push_enemies(p, r) {
     var list = ds_list_create();
     var reach = r + 14;
@@ -535,6 +559,7 @@ function limbs_shield_step(p) {
                 juice_shake(0.12);
             }
             limbs_shield_push_enemies(p, SHIELD_RADIUS);
+            limbs_shield_destroy_projectiles(p, SHIELD_RADIUS);
 
             if (arm.shield_use_total >= SHIELD_MAX_USE) {
                 juice_burst(p.x, p.y, c_white, 24, -1, 180, 2, 5, 20, 2.5);   // bubble pops

@@ -156,7 +156,8 @@ function juice_enemy_death(_e, _col, _dir) {
     juice_burst(_e.x, _e.y, _col, 12, _dir, 90, 2, 6, 22, 2);
     juice_burst(_e.x, _e.y, c_white, 8, -1, 180, 1, 4, 14, 2);
     juice_ring(_e.x, _e.y, 4, 34, 14, c_white, 3);
-    juice_ghost(spr_enemy_box, 0, _e.x, _e.y, _e.image_xscale * 1.2, _e.image_yscale * 1.2, random(40) - 20, c, 14, true, false);
+    juice_ghost(_e.sprite_index, _e.image_index, _e.x, _e.y,
+        _e.image_xscale * 1.2, _e.image_yscale * 1.2, _e.image_angle, c_white, 14, true, false);
     juice_shake(0.2);
     juice_hitstop(3);
     // last enemy of the wave -> slow-mo finisher

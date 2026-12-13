@@ -31,6 +31,8 @@ function take_damage(d, _col = c_white, _dir = -1, _src = "limb") {
     if (hp <= 0) {
         juice_enemy_death(self, _col, _dir);
         limb_play(_src, "death", 0.1);
+		if (random(1) < 0.1)  // 10% chance
+			instance_create_depth(x, y, depth - 1, obj_health_pickup);
         instance_destroy();
     }
 }

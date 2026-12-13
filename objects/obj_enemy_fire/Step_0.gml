@@ -4,6 +4,35 @@ event_inherited();
 
 if (game_paused()) exit;
 
+var moved = point_distance(x, y, last_x, last_y) > 0.05;
+
+// mirror when moving or aiming left (art faces right)
+if (moved) face_dir = sign(x - last_x);
+else if (instance_exists(obj_player) && abs(obj_player.x - x) > 1)
+    face_dir = sign(obj_player.x - x);
+
+var xmag = abs(image_xscale);
+if (xmag < 0.01) xmag = 1;
+image_xscale = xmag * face_dir;
+image_yscale = abs(image_yscale);
+
+if (fire_pose_t > 0) fire_pose_t -= 1;
+
+image_speed = 0;
+if (fire_pose_t > 0) {
+    image_index = 2; // editor frame 3 — firing
+} else if (moved) {
+    walk_anim_t += 1;
+    image_index = 3 + (walk_anim_t div 10) mod 2; // editor frames 4 & 5
+} else {
+    walk_anim_t = 0;
+    idle_anim_t += 1;
+    image_index = (idle_anim_t div 14) mod 2; // editor frames 1 & 2
+}
+
+last_x = x;
+last_y = y;
+
 if (!instance_exists(obj_player)) exit;
 if (shoot_cd > 0) {
     shoot_cd -= 1;
@@ -13,7 +42,6 @@ if (shoot_cd > 0) {
 var shoot_rng = variable_instance_exists(id, "shoot_range") ? shoot_range : 300;
 if (point_distance(x, y, obj_player.x, obj_player.y) > shoot_rng) exit;
 
-// aim slightly ahead of player movement + a little jitter
 var lead = 16;
 var tx = obj_player.x + obj_player.hsp * lead;
 var ty = obj_player.y + obj_player.vsp * lead;
@@ -21,7 +49,7 @@ var aim = point_direction(x, y, tx, ty) + random_range(-10, 10);
 
 var proj = instance_create_depth(x, y, depth - 1, obj_proj_wizard);
 proj.direction = aim;
-proj.bolt_speed = 5 * 0.25; // way slower than player wizard bolts
+proj.bolt_speed = 5 * 0.25;
 proj.speed = 0;
 proj.hspeed = 0;
 proj.vspeed = 0;
@@ -29,3 +57,4 @@ proj.damage = touch_damage;
 proj.target_player = true;
 
 shoot_cd = shoot_rate;
+fire_pose_t = max(18, round(shoot_rate * 0.22));

@@ -2,7 +2,6 @@
 
 event_inherited();
 element = "none";
-col = make_color_rgb(165, 158, 148);
 move_speed = 1.85;
 max_hp = 18;
 hp = max_hp;

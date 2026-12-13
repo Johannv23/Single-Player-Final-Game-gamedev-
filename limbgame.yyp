@@ -91,6 +91,7 @@
     {"id":{"name":"spr_box","path":"sprites/spr_box/spr_box.yy",},},
     {"id":{"name":"spr_crosshair","path":"sprites/spr_crosshair/spr_crosshair.yy",},},
     {"id":{"name":"spr_enemy_box","path":"sprites/spr_enemy_box/spr_enemy_box.yy",},},
+    {"id":{"name":"spr_enemy_fire","path":"sprites/spr_enemy_fire/spr_enemy_fire.yy",},},
     {"id":{"name":"spr_eye_plant_1","path":"sprites/spr_eye_plant_1/spr_eye_plant_1.yy",},},
     {"id":{"name":"spr_eye_plant_2","path":"sprites/spr_eye_plant_2/spr_eye_plant_2.yy",},},
     {"id":{"name":"spr_eye_plant_3","path":"sprites/spr_eye_plant_3/spr_eye_plant_3.yy",},},

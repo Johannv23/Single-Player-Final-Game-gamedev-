@@ -2,7 +2,6 @@
 
 event_inherited();
 element = "water";
-col = make_color_rgb(60, 140, 230);
 max_hp = 180;
 hp = max_hp;
 move_speed = 0.65;

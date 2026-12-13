@@ -45,7 +45,7 @@ function limb_draw_sprite(x, y, spr, subimg, limb_side, face, scale, angle, blen
 }
 
 function limb_ranged_sprite_names() {
-    return ["spr_arm_gun", "spr_arm_wizard_arm"];
+    return ["spr_arm_gun", "spr_arm_wizard_arm", "spr_arm_flower"];
 }
 
 function limb_equipped_is_ranged(equipped_id) {
@@ -289,6 +289,8 @@ function limb_catalog_sprite(sprite_name) {
     switch (sprite_name) {
         case "spr_arm_tentacle": return spr_arm_tentacle;
         case "spr_arm_gun": return spr_arm_gun;
+        case "spr_arm_flower": return spr_arm_flower;
+        case "spr_giant_toothpick": return spr_giant_toothpick;
         case "spr_arm_metal": return spr_arm_metal;
         case "spr_arm_shield": return spr_arm_shield;
         case "spr_arm_wizard_arm": return spr_arm_wizard_arm;
@@ -383,6 +385,8 @@ function limb_ui_catalog() {
     return [
         { id: "spr_arm_tentacle", kind: "arm" },
         { id: "spr_arm_gun", kind: "arm" },
+        { id: "spr_arm_flower", kind: "arm" },
+        { id: "spr_giant_toothpick", kind: "arm" },
         { id: "spr_arm_metal", kind: "arm" },
         { id: "spr_arm_shield", kind: "arm" },
         { id: "spr_arm_wizard_arm", kind: "arm" },

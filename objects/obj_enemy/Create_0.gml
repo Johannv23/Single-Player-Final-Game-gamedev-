@@ -5,7 +5,7 @@ move_speed = 1.0;
 max_hp = 60;
 hp = max_hp;
 element = "none";                   // "fire" or "water": obj_lighting gives each its own glow
-col = c_white;                      // body colour (the sprite is white and tinted)
+col = c_white;                      // juice death bursts only (not used on sprite draw)
 hit_flash = 0;
 sq_x = 1;                           // squash & stretch on hit (juice)
 sq_y = 1;
@@ -31,6 +31,8 @@ function take_damage(d, _col = c_white, _dir = -1, _src = "limb") {
     if (hp <= 0) {
         juice_enemy_death(self, _col, _dir);
         limb_play(_src, "death", 0.1);
+		if (random(1) < 0.1)  // 10% chance
+			instance_create_depth(x, y, depth - 1, obj_health_pickup);
         instance_destroy();
     }
 }

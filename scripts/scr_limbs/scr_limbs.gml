@@ -13,6 +13,25 @@
 #macro GUN_FIRE_INTERVAL max(1, round(room_speed / 3))
 #macro GUN_BULLET_SPEED 14
 #macro GUN_ANIM_FRAMES max(2, round(room_speed / 15))
+#macro FLOWER_PELLET_DMG 8
+#macro FLOWER_SEED_SPEED 10
+#macro FLOWER_SEED_LIFE 18
+#macro FLOWER_SPREAD 16
+#macro FLOWER_PELLET_COUNT 5
+#macro FLOWER_CD_FRAMES round(room_speed * 1.75)
+#macro FLOWER_KNOCKBACK 30
+#macro FLOWER_COL make_color_rgb(255, 130, 195)
+#macro TOOTHPICK_DAMAGE 24
+#macro TOOTHPICK_REACH 200
+#macro TOOTHPICK_KNOCKBACK 38
+#macro TOOTHPICK_OUT_FRAMES 9
+#macro TOOTHPICK_HOLD_FRAMES 5
+#macro TOOTHPICK_BACK_FRAMES 14
+#macro TOOTHPICK_HIT_RADIUS 16
+#macro TOOTHPICK_CD_FRAMES round(room_speed * 3)
+#macro TOOTHPICK_HIT_COL make_color_rgb(225, 230, 240)
+#macro TOOTHPICK_LINE_COL make_color_rgb(212, 178, 128)
+#macro TOOTHPICK_LINE_WIDTH 7
 #macro TENTACLE_SWING_LEN 22
 #macro WIZARD_SHOT_CD (14 + room_speed * 2)
 #macro WIZARD_SPLASH_RADIUS 52
@@ -49,6 +68,8 @@ function limbs_limb_abilities_reset(limb) {
     limb.gun_reload_cd = 0;
     limb.gun_fire_cd = 0;
     limb.wizard_cd = 0;
+    limb.flower_cd = 0;
+    limb.toothpick_cd = 0;
     limb.spring_cd = 0;
     limb.shockwave_cd = 0;
     limb.goop_cd = 0;
@@ -70,6 +91,59 @@ function limbs_limb_abilities_reset(limb) {
     limb.shield_use_total = 0;
     limb.shield_cd = 0;
     limb.punch_cd = 0;
+}
+
+function limbs_toothpick_punch_extent(arm) {
+    var total = arm.punch_out + arm.punch_hold + arm.punch_back;
+    if (total <= 0) return 0;
+    var t = arm.punch_t;
+    var ext;
+    if (t <= arm.punch_out) ext = t / arm.punch_out;
+    else if (t <= arm.punch_out + arm.punch_hold) ext = 1;
+    else ext = 1 - (t - arm.punch_out - arm.punch_hold) / arm.punch_back;
+    return clamp(ext, 0, 1);
+}
+
+function limbs_toothpick_begin_stab(arm, dir) {
+    arm.punch_out = TOOTHPICK_OUT_FRAMES;
+    arm.punch_hold = TOOTHPICK_HOLD_FRAMES;
+    arm.punch_back = TOOTHPICK_BACK_FRAMES;
+    arm.punch_reach = TOOTHPICK_REACH;
+    arm.punch_damage = TOOTHPICK_DAMAGE;
+    arm.punch_knock = TOOTHPICK_KNOCKBACK;
+    arm.start_punch(dir);
+}
+
+function limbs_toothpick_step(p) {
+    var slots = ["arm_l", "arm_r"];
+    for (var i = 0; i < array_length(slots); i++) {
+        var slot = slots[i];
+        if (!limb_slot_has(p, slot, "spr_giant_toothpick")) continue;
+        var arm = variable_instance_get(p, slot);
+        if (!instance_exists(arm)) continue;
+        if (arm.toothpick_cd > 0) arm.toothpick_cd -= 1;
+        if (arm.is_punching() || arm.toothpick_cd > 0) continue;
+        if (!limb_arm_slot_key_pressed(slot)) continue;
+        var aim = point_direction(p.x, p.y, mouse_x, mouse_y);
+        arm.toothpick_cd = TOOTHPICK_CD_FRAMES;
+        limbs_toothpick_begin_stab(arm, aim);
+        limb_play("spr_giant_toothpick", "use");
+        juice_shake(0.08);
+    }
+}
+
+function limbs_toothpick_draw(p, arm) {
+    var ext = limbs_toothpick_punch_extent(arm);
+    if (ext <= 0.01) return;
+    var dir = arm.punch_dir;
+    var len = TOOTHPICK_REACH * ext;
+    var x2 = p.x + lengthdir_x(len, dir);
+    var y2 = p.y + lengthdir_y(len, dir);
+    draw_set_color(make_color_rgb(150, 115, 72));
+    draw_line_width(p.x, p.y, x2, y2, TOOTHPICK_LINE_WIDTH + 2);
+    draw_set_color(TOOTHPICK_LINE_COL);
+    draw_line_width(p.x, p.y, x2, y2, TOOTHPICK_LINE_WIDTH);
+    draw_set_color(c_white);
 }
 
 function limbs_default_punch_step(p) {
@@ -174,6 +248,65 @@ function limbs_gun_anim_step(limb) {
         if (limb.gun_anim_timer <= 0) limb.image_index = 0;
     } else {
         limb.image_index = 0;
+    }
+}
+
+function limbs_flower_proj_object() {
+    var o = asset_get_index("obj_proj_flower_seed");
+    if (o != -1 && object_exists(o)) return o;
+    return obj_proj_gun;
+}
+
+function limbs_flower_configure_seed(proj) {
+    proj.flower_seed = true;
+    proj.sprite_index = spr_arm_flower_seed;
+    proj.life = FLOWER_SEED_LIFE;
+    proj.bolt_speed = FLOWER_SEED_SPEED;
+    proj.damage = FLOWER_PELLET_DMG;
+    proj.knockback = FLOWER_KNOCKBACK;
+    proj.hit_col = FLOWER_COL;
+    proj.limb_src = "spr_arm_flower";
+}
+
+function limbs_flower_fire_burst(p, arm) {
+    var pose = limb_ranged_weapon_solve(arm.shoulder_x, arm.shoulder_y,
+        arm.sprite_index, arm.arm_scale, arm.ranged_flip_y);
+    arm.ranged_flip_y = pose.flip_y;
+    arm.ranged_weapon_pose = pose;
+    var base = pose.aim;
+    var proj_obj = limbs_flower_proj_object();
+    var spread_step = (FLOWER_PELLET_COUNT > 1)
+        ? (FLOWER_SPREAD * 2) / (FLOWER_PELLET_COUNT - 1) : 0;
+    for (var i = 0; i < FLOWER_PELLET_COUNT; i++) {
+        var off = -FLOWER_SPREAD + spread_step * i + random_range(-2, 2);
+        var proj = instance_create_depth(pose.muzzle_x, pose.muzzle_y, p.depth - 2, proj_obj);
+        proj.direction = base + off;
+        proj.speed = 0;
+        proj.hspeed = 0;
+        proj.vspeed = 0;
+        proj.pause_bolt_x = proj.x;
+        proj.pause_bolt_y = proj.y;
+        limbs_flower_configure_seed(proj);
+    }
+    juice_burst(pose.muzzle_x, pose.muzzle_y, FLOWER_COL, 10, base, FLOWER_SPREAD * 2 + 8, 1.2, 4, 10, 2.5);
+    juice_shake(0.12);
+    limb_play("spr_arm_flower", "use");
+}
+
+function limbs_flower_step(p) {
+    var slots = ["arm_l", "arm_r"];
+    for (var i = 0; i < array_length(slots); i++) {
+        var slot = slots[i];
+        if (!limb_slot_has(p, slot, "spr_arm_flower")) continue;
+        var arm = variable_instance_get(p, slot);
+        if (!instance_exists(arm)) continue;
+        if (arm.flower_cd > 0) arm.flower_cd -= 1;
+        if (arm.flower_cd > 0) continue;
+        if (limb_slot_has(p, slot, "spr_arm_metal")) continue;
+        if (limb_slot_has(p, slot, "spr_arm_shield") && arm.shield_active) continue;
+        if (!limb_arm_slot_key_pressed(slot)) continue;
+        arm.flower_cd = FLOWER_CD_FRAMES;
+        limbs_flower_fire_burst(p, arm);
     }
 }
 
@@ -888,6 +1021,8 @@ function limbs_step_abilities_only(p) {
     limbs_metal_shock_step(p);
     limbs_wizard_step(p);
     limbs_gun_step(p);
+    limbs_flower_step(p);
+    limbs_toothpick_step(p);
 }
 
 function limbs_step(p) {
@@ -1029,6 +1164,14 @@ function limbs_draw_limb_cooldowns(p, limb, slot, row) {
     }
     if (limb_slot_has(p, slot, "spr_arm_wizard_arm") && limb.wizard_cd > 0) {
         limbs_draw_cooldown_bar(p, limb.wizard_cd, WIZARD_SHOT_CD, row, make_color_rgb(130, 90, 255));
+        row += 7;
+    }
+    if (limb_slot_has(p, slot, "spr_arm_flower") && limb.flower_cd > 0) {
+        limbs_draw_cooldown_bar(p, limb.flower_cd, FLOWER_CD_FRAMES, row, FLOWER_COL);
+        row += 7;
+    }
+    if (limb_slot_has(p, slot, "spr_giant_toothpick") && limb.toothpick_cd > 0) {
+        limbs_draw_cooldown_bar(p, limb.toothpick_cd, TOOTHPICK_CD_FRAMES, row, TOOTHPICK_HIT_COL);
         row += 7;
     }
     if (limb_slot_has(p, slot, "spr_arm_tentacle") && limb.tentacle_cd > 0) {

@@ -29,8 +29,23 @@ warn_frames = 45;       // red warning ring before an enemy appears
 pending = [];           // { x, y, obj, t }
 wizard_splash_fx = [];  // { x, y, t } wizard arm blast rings
 goop_rings = [];        // goop leg - { x, y, life, tick } puddles on the floor
-max_alive = 5;
+max_alive = waves_max_alive(room);
+hp_mult = waves_hp_mult(room);     // enemies get tougher as you collect limbs
+reward_given = false;
+reward_t = 0;                      // frames the "new limbs" banner stays up
+if (room == rm_room_0) limb_progress_reset();   // first room = a fresh run
+limb_progress_init();
 cleared = false;
+
+// waves (see waves_for_room in scr_utility); rooms without a table keep the endless random spawns
+var _w = waves_for_room(room);
+wave_mode = is_array(_w);
+waves = wave_mode ? _w : [];
+wave_total = array_length(waves);
+wave_i = -1;            // index of the wave being fought (-1 = not started)
+wave_queue = [];        // enemies of the current wave still to spawn
+wave_delay = 100;       // frames of calm before the next wave
+wave_gap = 0;           // frames between spawns inside a wave
 difficulty_sec = 0;
 difficulty_tick = 0;
 

@@ -273,8 +273,9 @@ function limb_equip(player, slot, sprite, scale = undefined, catalog_id = undefi
     };
     l.equip_sprite(sprite, scale);
     l.equipped = limb_id;
-    limb_play(limb_id, "equip");
-    if (prev_id != limb_id && limb_id != "spr_arm_default" && limb_id != "spr_leg_default" && limb_id != "base" && limb_id != "") juice_equip_fx(l);
+    var _quiet = variable_global_exists("limb_silent") && global.limb_silent;
+    if (!_quiet) limb_play(limb_id, "equip");
+    if (!_quiet && prev_id != limb_id && limb_id != "spr_arm_default" && limb_id != "spr_leg_default" && limb_id != "base" && limb_id != "") juice_equip_fx(l);
     limb_loop_set(player, slot, limb_id);
     limbs_limb_on_equipped_id(l, limb_id);
     if (limb_id != "spr_arm_default" && limb_id != "spr_leg_default" && limb_id != "base" && limb_id != "") {
@@ -421,6 +422,7 @@ function limb_inventory_grant_all(player) {
         if (limb_catalog_sprite(cat[i].id) == -1) continue;
         array_push(player.limb_inventory, cat[i].id);
     }
+    global.limb_unlocked = variable_clone(player.limb_inventory);   // P cheat unlocks everything for the run
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -506,4 +508,85 @@ function limb_hold_stop(_inst) {
     if (!variable_instance_exists(_inst, "hold_snd") || _inst.hold_snd == -1) return;
     audio_stop_sound(_inst.hold_snd);
     _inst.hold_snd = -1;
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// PROGRESSION - you start with the default arm + leg only. Every cleared room unlocks 1 random
+// arm and 1 random leg (never a repeat). Unlocks and what you have equipped carry across rooms.
+// ---------------------------------------------------------------------------------------------
+function limb_progress_reset() {
+    global.limb_unlocked = ["spr_arm_default", "spr_leg_default"];
+    global.limb_saved = undefined;
+    global.limb_new = [];
+}
+
+function limb_progress_init() {
+    if (!variable_global_exists("limb_unlocked")) limb_progress_reset();
+}
+
+function limb_is_unlocked(_id) {
+    limb_progress_init();
+    return array_contains(global.limb_unlocked, _id);
+}
+
+// unlock one random limb of this kind ("arm" / "leg"); returns its id, or "" if everything is unlocked
+function limb_unlock_random(kind) {
+    limb_progress_init();
+    var pool = [];
+    var cat = limb_ui_catalog();
+    for (var i = 0; i < array_length(cat); i++) {
+        if (cat[i].kind != kind) continue;
+        if (limb_catalog_sprite(cat[i].id) == -1) continue;
+        if (array_contains(global.limb_unlocked, cat[i].id)) continue;
+        array_push(pool, cat[i].id);
+    }
+    if (array_length(pool) == 0) return "";
+    var pick = pool[irandom(array_length(pool) - 1)];
+    array_push(global.limb_unlocked, pick);
+    return pick;
+}
+
+// the reward for clearing a room: 1 arm + 1 leg. global.limb_new lists them for the on-screen banner.
+function limb_unlock_room_reward() {
+    limb_progress_init();
+    global.limb_new = [];
+    var a = limb_unlock_random("arm");
+    var l = limb_unlock_random("leg");
+    if (a != "") array_push(global.limb_new, a);
+    if (l != "") array_push(global.limb_new, l);
+}
+
+function limb_progress_save(player) {
+    if (!instance_exists(player)) return;
+    limb_loadout_init(player);
+    global.limb_saved = {};
+    var slots = limb_all_slots();
+    for (var i = 0; i < array_length(slots); i++) global.limb_saved[$ slots[i]] = player.limb_loadout[$ slots[i]].id;
+}
+
+function limb_progress_restore(player) {
+    limb_progress_init();
+    if (!is_struct(global.limb_saved)) return;
+    global.limb_silent = true;
+    var slots = limb_all_slots();
+    for (var i = 0; i < array_length(slots); i++) {
+        var _id = global.limb_saved[$ slots[i]];
+        if (is_string(_id) && _id != "" && limb_is_unlocked(_id)) limb_equip_named(player, slots[i], _id);
+    }
+    global.limb_silent = false;
+}
+
+// the stash (shift inventory) holds exactly what you have unlocked
+function limb_inventory_sync(player) {
+    limb_progress_init();
+    player.limb_inventory = variable_clone(global.limb_unlocked);
+}
+
+// called when a room is finished (door opens, or the N debug skip): gives the reward once
+function limb_room_complete(game) {
+    if (game.reward_given) return;
+    game.reward_given = true;
+    limb_unlock_room_reward();
+    game.reward_t = 480;
 }

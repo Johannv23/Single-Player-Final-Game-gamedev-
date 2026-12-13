@@ -9,16 +9,16 @@
 #macro WIZARD_PROJ_DMG round(14 * 1.5)
 #macro GUN_BULLET_DMG (14 * 0.25)
 #macro GUN_MAG_SIZE 30
-#macro GUN_RELOAD_CD_FRAMES round(5 * room_speed)
-#macro GUN_FIRE_INTERVAL max(1, round(room_speed / 3))
+#macro GUN_RELOAD_CD_FRAMES round(5 * GAME_FPS)
+#macro GUN_FIRE_INTERVAL max(1, round(GAME_FPS / 3))
 #macro GUN_BULLET_SPEED 14
-#macro GUN_ANIM_FRAMES max(2, round(room_speed / 15))
+#macro GUN_ANIM_FRAMES max(2, round(GAME_FPS / 15))
 #macro FLOWER_PELLET_DMG 8
 #macro FLOWER_SEED_SPEED 10
 #macro FLOWER_SEED_LIFE 18
 #macro FLOWER_SPREAD 16
 #macro FLOWER_PELLET_COUNT 5
-#macro FLOWER_CD_FRAMES round(room_speed * 1.75)
+#macro FLOWER_CD_FRAMES round(GAME_FPS * 1.75)
 #macro FLOWER_KNOCKBACK 30
 #macro FLOWER_COL make_color_rgb(255, 130, 195)
 #macro TOOTHPICK_DAMAGE 24
@@ -28,35 +28,35 @@
 #macro TOOTHPICK_HOLD_FRAMES 5
 #macro TOOTHPICK_BACK_FRAMES 14
 #macro TOOTHPICK_HIT_RADIUS 16
-#macro TOOTHPICK_CD_FRAMES round(room_speed * 3)
+#macro TOOTHPICK_CD_FRAMES round(GAME_FPS * 3)
 #macro TOOTHPICK_HIT_COL make_color_rgb(225, 230, 240)
 #macro TOOTHPICK_LINE_COL make_color_rgb(212, 178, 128)
 #macro TOOTHPICK_LINE_WIDTH 7
 #macro TENTACLE_SWING_LEN 22
-#macro WIZARD_SHOT_CD (14 + room_speed * 2)
+#macro WIZARD_SHOT_CD (14 + GAME_FPS * 2)
 #macro WIZARD_SPLASH_RADIUS 52
 #macro WIZARD_SPLASH_RING_FRAMES 20
 #macro WIZARD_SPLASH_RING_COL c_red
-#macro METAL_SHOCK_MAX_HOLD round(4 * room_speed)
-#macro METAL_SHOCK_COOLDOWN round(6 * room_speed)
-#macro METAL_SHOCK_HIT_INTERVAL room_speed
+#macro METAL_SHOCK_MAX_HOLD round(4 * GAME_FPS)
+#macro METAL_SHOCK_COOLDOWN round(6 * GAME_FPS)
+#macro METAL_SHOCK_HIT_INTERVAL GAME_FPS
 #macro METAL_SHOCK_DAMAGE round(16 * 0.8)
 #macro METAL_SHOCK_HIT_RADIUS 10
 #macro METAL_SHOCK_COL make_color_rgb(255, 230, 60)
-#macro LEG_HOOK_CD_FRAMES round(8 * room_speed)
+#macro LEG_HOOK_CD_FRAMES round(8 * GAME_FPS)
 #macro LEG_HOOK_SPEED 15
 #macro LEG_HOOK_MAX_RANGE 380
 #macro LEG_HOOK_LINE_COL make_color_rgb(94, 58, 28)
 #macro LEG_HOOK_ANCHOR_COL make_color_rgb(150, 150, 158)
-#macro SHIELD_MAX_USE round(5 * room_speed)
-#macro SHIELD_COOLDOWN round(5 * room_speed)
+#macro SHIELD_MAX_USE round(5 * GAME_FPS)
+#macro SHIELD_COOLDOWN round(5 * GAME_FPS)
 #macro SHIELD_RADIUS 42
 #macro SHIELD_PUSH_FORCE 24
 #macro SHIELD_RING_COL c_white
 #macro GOOP_RING_RADIUS 92
-#macro GOOP_RING_LIFE_FRAMES round(20 * room_speed)
-#macro GOOP_RING_TICK_FRAMES room_speed
-#macro GOOP_RING_CD_FRAMES round(8 * room_speed)
+#macro GOOP_RING_LIFE_FRAMES round(20 * GAME_FPS)
+#macro GOOP_RING_TICK_FRAMES GAME_FPS
+#macro GOOP_RING_CD_FRAMES round(8 * GAME_FPS)
 #macro GOOP_RING_COL make_color_rgb(48, 210, 72)
 #macro DEFAULT_PUNCH_CD_FRAMES 14
 #macro TENTACLE_SWING_DAMAGE 16
@@ -189,7 +189,7 @@ function limbs_init(p) {
 
     p.spring_timer = 0;
     p.spring_dir = 0;
-    p.spring_cd_max = round(3 * room_speed);
+    p.spring_cd_max = round(3 * GAME_FPS);
     p.shockwave_timer = 0;
     p.shockwave_radius = 0;
     p.shockwave_radius_max = 148;
@@ -636,7 +636,7 @@ function limbs_metal_shock_step(p) {
 
 function limbs_metal_shock_draw_all(p) {
     var slots = ["arm_l", "arm_r"];
-    var frame = current_time * 0.001 * room_speed;
+    var frame = current_time * 0.001 * GAME_FPS;
     for (var i = 0; i < array_length(slots); i++) {
         var slot = slots[i];
         if (!limb_slot_has(p, slot, "spr_arm_metal")) continue;

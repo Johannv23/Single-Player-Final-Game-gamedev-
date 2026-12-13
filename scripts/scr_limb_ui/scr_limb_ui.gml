@@ -364,6 +364,7 @@ function limb_ui_compute_layout(ui) {
     var cat = limb_ui_catalog();
     for (var c = 0; c < array_length(cat); c++) {
         if (limb_catalog_sprite(cat[c].id) == -1) continue;
+        if (!limb_is_unlocked(cat[c].id)) continue;
         if (cat[c].kind == "arm") array_push(arms_src, cat[c]);
         else array_push(legs_src, cat[c]);
     }

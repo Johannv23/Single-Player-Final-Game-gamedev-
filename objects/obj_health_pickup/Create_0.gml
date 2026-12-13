@@ -1,1 +1,1 @@
-health = 30;
+heal_amount = 30;

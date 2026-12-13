@@ -40,4 +40,5 @@ leg_r  = add_limb(obj_limb_leg_r);
 limbs_init(self);
 limb_loadout_init(self);
 limb_equip_default_loadout(self);
+limb_progress_restore(self);   // unlocked limbs + loadout carry over from the previous room
 limbs_refresh_move_speed(self);

@@ -19,9 +19,39 @@ if (kind == "leg") {
 shoulder_x = sx;
 shoulder_y = sy;
 
+var toothpick = (kind == "arm" && equipped == "spr_giant_toothpick");
+
 if (state == "rest") {
     x = sx;
     y = sy;
+} else if (toothpick) {
+    punch_t += 1;
+    x = sx;
+    y = sy;
+    var ext = limbs_toothpick_punch_extent(self);
+    if (punch_t <= punch_out + punch_hold) {
+        var tip_x = owner.x + lengthdir_x(punch_reach * ext, punch_dir);
+        var tip_y = owner.y + lengthdir_y(punch_reach * ext, punch_dir);
+        var hits = ds_list_create();
+        collision_circle_list(tip_x, tip_y, TOOTHPICK_HIT_RADIUS, obj_enemy, false, true, hits, false);
+        for (var i = 0; i < ds_list_size(hits); i++) {
+            var e = hits[| i];
+            if (array_contains(punch_hit, e)) continue;
+            array_push(punch_hit, e);
+            if (punch_knock > 0 && instance_exists(e)) {
+                var kx = lengthdir_x(punch_knock, punch_dir);
+                var ky = lengthdir_y(punch_knock, punch_dir);
+                if (!place_meeting(e.x + kx, e.y, obj_wall)) e.x += kx;
+                if (!place_meeting(e.x, e.y + ky, obj_wall)) e.y += ky;
+            }
+            e.take_damage(punch_damage, TOOTHPICK_HIT_COL, punch_dir, "spr_giant_toothpick");
+            juice_burst(tip_x, tip_y, TOOTHPICK_HIT_COL, 12, punch_dir + 180, 40, 2, 5, 14, 2.5);
+            juice_shake(0.35);
+            juice_hitstop(4);
+        }
+        ds_list_destroy(hits);
+    }
+    if (punch_t >= punch_out + punch_hold + punch_back) state = "rest";
 } else {
     // punch (arms only): the arm slides out along punch_dir from the shoulder, holds, then comes back
     punch_t += 1;

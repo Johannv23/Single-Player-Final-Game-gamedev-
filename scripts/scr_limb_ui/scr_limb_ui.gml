@@ -161,6 +161,8 @@ function limb_ui_limb_display_name(equipped_id) {
         case "spr_arm_tentacle": return "Tentacle";
         case "spr_arm_wizard_arm": return "Wizard Arm";
         case "spr_arm_gun": return "Gun Arm";
+        case "spr_arm_flower": return "Flower Arm";
+        case "spr_giant_toothpick": return "Giant Toothpick";
         case "spr_arm_metal": return "Metal Arm";
         case "spr_arm_shield": return "Shield Arm";
         case "spr_leg_sonic": return "Sonic Leg";
@@ -183,6 +185,8 @@ function limb_ui_equipped_blurb(equipped_id) {
         case "spr_arm_tentacle": return "Melee sweep";
         case "spr_arm_wizard_arm": return "Exploding shots";
         case "spr_arm_gun": return "Full-auto";
+        case "spr_arm_flower": return "Shotgun burst";
+        case "spr_giant_toothpick": return "Heavy thrust";
         case "spr_arm_metal": return "Lightning tether";
         case "spr_arm_shield": return "block your foes";
         case "spr_leg_sonic": return "Run speed up";

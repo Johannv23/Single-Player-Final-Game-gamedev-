@@ -67,6 +67,7 @@
     {"id":{"name":"rm_room_1","path":"rooms/rm_room_1/rm_room_1.yy",},},
     {"id":{"name":"rm_room_2","path":"rooms/rm_room_2/rm_room_2.yy",},},
     {"id":{"name":"Room2","path":"rooms/Room2/Room2.yy",},},
+    {"id":{"name":"rm_room_3_BEN","path":"rooms/rm_room_3_BEN/rm_room_3_BEN.yy",},},
     {"id":{"name":"scr_camera","path":"scripts/scr_camera/scr_camera.yy",},},
     {"id":{"name":"scr_equip","path":"scripts/scr_equip/scr_equip.yy",},},
     {"id":{"name":"scr_juice","path":"scripts/scr_juice/scr_juice.yy",},},

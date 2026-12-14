@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // ---- tuning (scr_camera: cam_view_w 700 -> ~700×385 world, 1280×704 port, no stretch) ----
 max_speed = 2.5;        // pixels per frame at full speed

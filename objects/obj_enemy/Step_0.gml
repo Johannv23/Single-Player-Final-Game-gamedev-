@@ -43,6 +43,7 @@ if (place_meeting(x, y, obj_player) && obj_player.invuln <= 0 && !game_paused())
     obj_player.hp -= touch_damage;
     obj_player.invuln = 40;
     obj_player.hurt_flash = 12;
+	audio_play_sound(snd_player_hit, 0, false);
 }
 
 depth = -bbox_bottom;

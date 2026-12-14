@@ -1,0 +1,1 @@
+audio_play_sound(bgm_cutting_steel, 10, true);

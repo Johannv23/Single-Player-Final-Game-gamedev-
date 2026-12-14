@@ -7,7 +7,7 @@
 #macro SHOCKWAVE_KNOCKBACK 72
 #macro TENTACLE_CD_BAR_COL make_color_rgb(130, 0, 255)
 #macro WIZARD_PROJ_DMG round(14 * 1.5)
-#macro GUN_BULLET_DMG (14 * 0.25)
+#macro GUN_BULLET_DMG 7
 #macro GUN_MAG_SIZE 30
 #macro GUN_RELOAD_CD_FRAMES round(5 * GAME_FPS)
 #macro GUN_FIRE_INTERVAL max(1, round(GAME_FPS / 3))
@@ -40,7 +40,7 @@
 #macro METAL_SHOCK_MAX_HOLD round(4 * GAME_FPS)
 #macro METAL_SHOCK_COOLDOWN round(6 * GAME_FPS)
 #macro METAL_SHOCK_HIT_INTERVAL GAME_FPS
-#macro METAL_SHOCK_DAMAGE round(16 * 0.8)
+#macro METAL_SHOCK_DAMAGE 9
 #macro METAL_SHOCK_HIT_RADIUS 10
 #macro METAL_SHOCK_COL make_color_rgb(255, 230, 60)
 #macro LEG_HOOK_CD_FRAMES round(8 * GAME_FPS)
@@ -985,19 +985,19 @@ function limbs_legs_tick_cooldowns(p) {
     }
 }
 
-// Z/C legs - shockwave / hook / goop (run before movement each frame)
+// Shift / Space legs — shockwave / hook / goop (run before movement each frame)
 function limbs_legs_input(p) {
     limbs_legs_tick_cooldowns(p);
 
     if (p.shockwave_timer <= 0) {
-        if (keyboard_check_pressed(ord("Z")) && limb_slot_has(p, "leg_l", "spr_leg_muscle")) {
+        if (limb_leg_slot_key_pressed("leg_l") && limb_slot_has(p, "leg_l", "spr_leg_muscle")) {
             var ml = p.leg_l;
             if (ml.shockwave_cd <= 0) {
                 limbs_shockwave_start(p);
                 ml.shockwave_cd = SHOCKWAVE_CD_FRAMES;
             }
         }
-        if (keyboard_check_pressed(ord("C")) && limb_slot_has(p, "leg_r", "spr_leg_muscle")) {
+        if (limb_leg_slot_key_pressed("leg_r") && limb_slot_has(p, "leg_r", "spr_leg_muscle")) {
             var mr = p.leg_r;
             if (mr.shockwave_cd <= 0) {
                 limbs_shockwave_start(p);
@@ -1007,14 +1007,14 @@ function limbs_legs_input(p) {
     }
 
     if (!p.hook_active && p.spring_timer <= 0 && p.shockwave_timer <= 0) {
-        if (keyboard_check_pressed(ord("Z")) && limb_slot_has_any(p, "leg_l", ["spr_leg_spring", "spr_leg_hook"])) {
+        if (limb_leg_slot_key_pressed("leg_l") && limb_slot_has_any(p, "leg_l", ["spr_leg_spring", "spr_leg_hook"])) {
             var hl = p.leg_l;
             if (hl.spring_cd <= 0) {
                 limbs_hook_start(p, "leg_l");
                 hl.spring_cd = LEG_HOOK_CD_FRAMES;
             }
         }
-        if (keyboard_check_pressed(ord("C")) && limb_slot_has_any(p, "leg_r", ["spr_leg_spring", "spr_leg_hook"])) {
+        if (limb_leg_slot_key_pressed("leg_r") && limb_slot_has_any(p, "leg_r", ["spr_leg_spring", "spr_leg_hook"])) {
             var hr = p.leg_r;
             if (hr.spring_cd <= 0) {
                 limbs_hook_start(p, "leg_r");
@@ -1024,14 +1024,14 @@ function limbs_legs_input(p) {
     }
 
     if (p.shockwave_timer <= 0 && !p.hook_active && p.spring_timer <= 0) {
-        if (keyboard_check_pressed(ord("Z")) && limb_slot_has(p, "leg_l", "spr_leg_goop")) {
+        if (limb_leg_slot_key_pressed("leg_l") && limb_slot_has(p, "leg_l", "spr_leg_goop")) {
             var gl = p.leg_l;
             if (gl.goop_cd <= 0) {
                 limbs_goop_ring_spawn(p.x, p.y);
                 gl.goop_cd = GOOP_RING_CD_FRAMES;
             }
         }
-        if (keyboard_check_pressed(ord("C")) && limb_slot_has(p, "leg_r", "spr_leg_goop")) {
+        if (limb_leg_slot_key_pressed("leg_r") && limb_slot_has(p, "leg_r", "spr_leg_goop")) {
             var gr = p.leg_r;
             if (gr.goop_cd <= 0) {
                 limbs_goop_ring_spawn(p.x, p.y);
@@ -1041,14 +1041,14 @@ function limbs_legs_input(p) {
     }
 
     if (p.spring_timer <= 0 && !p.hook_active) {
-        if (keyboard_check_pressed(ord("Z")) && limb_slot_has(p, "leg_l", "spr_wheel")) {
+        if (limb_leg_slot_key_pressed("leg_l") && limb_slot_has(p, "leg_l", "spr_wheel")) {
             var wl = p.leg_l;
             if (wl.spring_cd <= 0) {
                 limbs_spring_start(p);
                 wl.spring_cd = p.spring_cd_max;
             }
         }
-        if (keyboard_check_pressed(ord("C")) && limb_slot_has(p, "leg_r", "spr_wheel")) {
+        if (limb_leg_slot_key_pressed("leg_r") && limb_slot_has(p, "leg_r", "spr_wheel")) {
             var wr = p.leg_r;
             if (wr.spring_cd <= 0) {
                 limbs_spring_start(p);

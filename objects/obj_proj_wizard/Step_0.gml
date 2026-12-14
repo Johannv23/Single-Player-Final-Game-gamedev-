@@ -29,6 +29,7 @@ if (target_player) {
     var p = instance_place(x, y, obj_player);
     if (p != noone && p.invuln <= 0) {
         p.hp -= damage;
+        if (p.hp <= 0) { p.hp = 0; p.dead = true; }
         p.invuln = 40;
         p.hurt_flash = 12;
 		audio_play_sound(snd_player_hit, 0, false);

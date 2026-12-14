@@ -3,14 +3,14 @@
 #macro GAME_UI_TEXT_SCALE 1.32
 #macro GAME_FPS game_get_speed(gamespeed_fps)   // replaces the deprecated room_speed
 // every 15s survived spawn rate bumps (obj_game.difficulty_sec tracks time)
-#macro SPAWN_CHANCE_GRUNT (1 / 4)
-#macro SPAWN_CHANCE_ELEMENT (1 / 5)
-// element spawn rolls: fire shows up more than water
+#macro SPAWN_CHANCE_GRUNT (1 / 3)
+#macro SPAWN_CHANCE_ELEMENT (1 / 6)
+// element spawn rolls: fire shows up more than water; grunts dominate endless spawns
 #macro SPAWN_ELEMENT_FIRE_CHANCE (2 / 3)
-#macro SPAWN_CHANCE_FIRE ((SPAWN_CHANCE_ELEMENT) * (SPAWN_ELEMENT_FIRE_CHANCE) * 2)
-#macro SPAWN_CHANCE_WATER ((SPAWN_CHANCE_ELEMENT) * (1 - SPAWN_ELEMENT_FIRE_CHANCE))
+#macro SPAWN_CHANCE_FIRE ((SPAWN_CHANCE_ELEMENT) * (SPAWN_ELEMENT_FIRE_CHANCE) * 0.85)
+#macro SPAWN_CHANCE_WATER ((SPAWN_CHANCE_ELEMENT) * (1 - SPAWN_ELEMENT_FIRE_CHANCE) * 0.75)
 #macro SPAWN_RATE_TIER_SEC 15
-#macro SPAWN_RATE_STEP 1.1
+#macro SPAWN_RATE_STEP 1.12
 #macro ENEMY_HP_SCALE 0.5
 #macro ENEMY_SPAWN_COUNT 2   // each spawn slot places this many enemies
 
@@ -68,7 +68,7 @@ function spawn_tick_frames() {
 }
 
 function spawn_chance_roll(base) {
-    return random(1) < min(base * spawn_difficulty_mult(), 0.92);
+    return random(1) < min(base * spawn_difficulty_mult(), 0.97);
 }
 
 function move_collide() {
@@ -152,10 +152,11 @@ function debug_draw_solids() {
 // ---- waves ----
 // Rooms listed here run fixed waves (next wave starts once the last enemy dies, door opens after the final one).
 // Rooms not listed keep the old endless random spawns. Default limbs (punch = 10 dmg): grunt 18 hp, fire 60 hp.
-function wave_make(grunts, fires, waters = 0) {
-    grunts *= ENEMY_SPAWN_COUNT;
-    fires *= ENEMY_SPAWN_COUNT;
-    waters *= ENEMY_SPAWN_COUNT;
+function wave_make(grunts, fires, waters = 0, spawn_mul = undefined) {
+    var m = is_undefined(spawn_mul) ? ENEMY_SPAWN_COUNT : spawn_mul;
+    grunts *= m;
+    fires *= m;
+    waters *= m;
     var a = [];
     repeat (grunts) array_push(a, obj_enemy_grunt);
     repeat (fires) array_push(a, obj_enemy_fire);
@@ -164,16 +165,35 @@ function wave_make(grunts, fires, waters = 0) {
     return a;
 }
 
+// Optional rooms not in every .yyp (Room2, room_6) — never compare to a missing asset constant.
+function waves_room_matches(rm, asset_name) {
+    var idx = asset_get_index(asset_name);
+    return (idx != -1 && rm == idx);
+}
+
 // Difficulty curve (limb rewards on clear — see limb_unlock_room_reward).
 // Enemy art progression: grunts only -> fire (room_1 wave 2+) -> water from room_3 only.
-// Wave count: intro 1, room_1–2 have 2, room_3 has 3, room_4+ have 4.
+// Wave count: intro 1, room_1–2 have 2, room_3 has 3, room_4+ have 4. Totals rise each room (× ENEMY_SPAWN_COUNT in wave_make).
 function waves_for_room(rm) {
-    if (rm == room_intro) return [wave_make(2, 0)];
-    if (rm == room_1) return [wave_make(2, 0), wave_make(2, 1)];
-    if (rm == room_2) return [wave_make(3, 0), wave_make(2, 2)];
-    if (rm == room_3) return [wave_make(3, 0), wave_make(3, 1), wave_make(2, 1, 1)];
-    if (rm == room_4) return [wave_make(3, 0), wave_make(3, 2), wave_make(2, 2, 1), wave_make(2, 3, 1)];
-    if (rm == room_5) return [wave_make(4, 0), wave_make(3, 2), wave_make(3, 3, 1), wave_make(2, 4, 2)];
+    // spawn_mul 1 = exact counts (no ENEMY_SPAWN_COUNT stack); intro ≤5, room_1 ≤8 total
+    if (rm == room_intro) return [wave_make(5, 0, 0, 1)];
+    if (rm == room_1) return [wave_make(4, 0, 0, 1), wave_make(3, 1, 0, 1)];
+    if (rm == room_2) return [wave_make(3, 0), wave_make(3, 1)];
+    if (rm == room_3) return [wave_make(4, 0), wave_make(4, 1), wave_make(4, 1, 1)];
+    if (rm == room_4) return [
+        wave_make(6, 2), wave_make(6, 3), wave_make(5, 3, 1), wave_make(5, 4, 2),
+    ];
+    if (rm == room_5) return [
+        wave_make(8, 2), wave_make(7, 3), wave_make(7, 4, 2), wave_make(6, 5, 3),
+    ];
+  // optional room_6 asset; else late-game Room2 acts as the sixth combat room
+    var _r6 = asset_get_index("room_6");
+    if (_r6 != -1 && rm == _r6) return [
+        wave_make(7, 2), wave_make(6, 3), wave_make(6, 4, 1), wave_make(5, 5, 2),
+    ];
+    if (waves_room_matches(rm, "Room2")) return [
+        wave_make(8, 2), wave_make(7, 3), wave_make(6, 4, 2), wave_make(5, 5, 2),
+    ];
     return undefined;
 }
 
@@ -182,18 +202,55 @@ function waves_hp_mult(rm) {
     if (rm == room_3) return 1.25;
     if (rm == room_4) return 1.35;
     if (rm == room_5) return 1.5;
+    var _r6 = asset_get_index("room_6");
+    if (_r6 != -1 && rm == _r6) return 1.65;
+    if (waves_room_matches(rm, "Room2")) return 1.75;
     return 1;
 }
 
 function waves_max_alive(rm) {
-    if (rm == room_2 || rm == room_3) return 6;
-    if (rm == room_4 || rm == room_5) return 7;
-    return 5;
+    if (rm == room_2) return 6;
+    if (rm == room_3) return 7;
+    if (rm == room_4) return 11;
+    if (rm == room_5) return 13;
+    var _r6 = asset_get_index("room_6");
+    if (_r6 != -1 && rm == _r6) return 11;
+    if (waves_room_matches(rm, "Room2")) return 12;
+    return 6;
+}
+
+// Frames between spawns inside a wave (lower = faster).
+function waves_intra_gap(rm) {
+    if (rm == room_4) return 14;
+    if (rm == room_5) return 10;
+    var _r6 = asset_get_index("room_6");
+    if (_r6 != -1 && rm == _r6) return 10;
+    if (waves_room_matches(rm, "Room2")) return 8;
+    if (rm == room_3) return 24;
+    return 32;
+}
+
+// Calm between waves at room start / after a wave clears.
+function waves_inter_delay(rm) {
+    if (rm == room_4 || rm == room_5) return 75;
+    var _r6 = asset_get_index("room_6");
+    if ((_r6 != -1 && rm == _r6) || waves_room_matches(rm, "Room2")) return 55;
+    return 100;
+}
+
+// How far the player must be before an obj_spawn can be used (waves pick random free points).
+function waves_spawn_player_dist(rm) {
+    if (rm == room_4 || rm == room_5) return 130;
+    var _r6 = asset_get_index("room_6");
+    if ((_r6 != -1 && rm == _r6) || waves_room_matches(rm, "Room2")) return 100;
+    return 180;
 }
 
 // Water enemies: wave tables only from room_3; block endless spawns in intro / room_1 / room_2.
 function campaign_water_unlocked() {
-    return (room == room_3 || room == room_4 || room == room_5);
+    var _r6 = asset_get_index("room_6");
+    return (room == room_3 || room == room_4 || room == room_5
+        || waves_room_matches(room, "Room2") || (_r6 != -1 && room == _r6));
 }
 
 // returns something with .x / .y, or undefined if nothing is free. If the room has an eye, everything spawns around it.
@@ -211,8 +268,9 @@ function wave_spawn_point(obj) {
     var px = instance_exists(obj_player) ? obj_player.x : 0;
     var py = instance_exists(obj_player) ? obj_player.y : 0;
     var pend = obj_game.pending;
+    var min_dist = waves_spawn_player_dist(room);
     with (obj_spawn) {
-        if (point_distance(x, y, px, py) < 180) continue;
+        if (point_distance(x, y, px, py) < min_dist) continue;
         var taken = false;
         for (var i = 0; i < array_length(pend); i++) {
             if (point_distance(pend[i].x, pend[i].y, x, y) < 4) taken = true;
@@ -225,6 +283,38 @@ function wave_spawn_point(obj) {
     if (array_length(side) > 0) cands = side;
     if (array_length(cands) == 0) return undefined;
     return cands[irandom(array_length(cands) - 1)];
+}
+
+function player_death_restart() {
+    limb_progress_reset();
+    global.limb_saved = undefined;
+    room_goto(room_intro);
+}
+
+function player_death_draw_gui() {
+    if (!instance_exists(obj_player) || !obj_player.dead) exit;
+    var gw = display_get_gui_width();
+    var gh = display_get_gui_height();
+    var cx = gw / 2;
+    var cy = gh * 0.44;
+    draw_set_alpha(0.55);
+    draw_set_color(c_black);
+    draw_rectangle(0, 0, gw, gh, false);
+    draw_set_alpha(1);
+    game_set_font();
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_color(c_black);
+    draw_text_transformed(cx + 2, cy + 2, "YOU DIED", 1.35, 1.35, 0);
+    draw_set_color(c_white);
+    draw_text_transformed(cx, cy, "YOU DIED", 1.35, 1.35, 0);
+    draw_set_color(c_black);
+    draw_text_transformed(cx + 2, cy + 50 + 2, "PRESS SPACE TO START OVER", 1.05, 1.05, 0);
+    draw_set_color(c_ltgray);
+    draw_text_transformed(cx, cy + 50, "PRESS SPACE TO START OVER", 1.05, 1.05, 0);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_color(c_white);
 }
 
 function wave_draw_gui() {
@@ -264,7 +354,7 @@ function wave_draw_reward() {
     draw_set_alpha(a);
     var lines = ["NEW LIMBS UNLOCKED"];
     for (var i = 0; i < array_length(global.limb_new); i++) array_push(lines, limb_ui_limb_display_name(global.limb_new[i]));
-    array_push(lines, "SHIFT TO EQUIP");
+    array_push(lines, "TAB TO EQUIP");
     for (var i = 0; i < array_length(lines); i++) {
         var col = (i == 0) ? c_yellow : ((i == array_length(lines) - 1) ? c_ltgray : c_white);
         draw_set_color(c_black);

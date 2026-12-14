@@ -1,5 +1,10 @@
 // Limb game - by Johann Varghese, Owen and Ben
 
+if (dead) {
+    if (keyboard_check_pressed(vk_space)) player_death_restart();
+    exit;
+}
+
 if (game_paused()) exit;
 
 // P: prototype speed + toggle limb loadout (default <-> prototype kit)
@@ -55,3 +60,8 @@ if (hurt_flash > 0) hurt_flash -= 1;
 depth = -bbox_bottom;       // above leg limbs (they use depth + 2), below arms (depth - 1)
 
 limbs_step(self);
+
+if (hp <= 0) {
+    hp = 0;
+    dead = true;
+}

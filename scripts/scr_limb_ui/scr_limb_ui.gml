@@ -1,4 +1,4 @@
-// limb HUD bottom-right; hold SHIFT for full inventory (stash left, boxes middle, hero right)
+// limb HUD bottom-right; TAB for full inventory (stash left, boxes middle, hero right)
 
 #macro LIMB_UI_INV_CELL 100
 #macro LIMB_UI_INV_GAP 16
@@ -80,6 +80,7 @@ function limb_ui_set_projectiles_paused(paused) {
 }
 
 function game_paused() {
+    if (instance_exists(obj_player) && obj_player.dead) return true;
     // hit-stop / slow-mo (scr_juice)
     if (variable_global_exists("juice") && (global.juice.hitstop > 0 || global.juice.slow_skip)) return true;
     if (variable_global_exists("limb_inventory_paused") && global.limb_inventory_paused) {
@@ -211,23 +212,33 @@ function limb_ui_limb_description(equipped_id) {
     return blurb;
 }
 
-function limb_ui_key_down(key_chr) {
-    if (game_paused()) return false;
-    return keyboard_check(ord(key_chr));
+function limb_ui_bind_label(slot) {
+    switch (slot) {
+        case "arm_l": return "LEFT CLICK";
+        case "arm_r": return "RIGHT CLICK";
+        case "leg_l": return "SHIFT";
+        case "leg_r": return "SPACE";
+    }
+    return "";
+}
+
+function limb_ui_bind_label_scale(label) {
+    if (label == "LEFT CLICK" || label == "RIGHT CLICK") return 0.58;
+    return 1;
 }
 
 function limb_ui_equip_slot_flash(sl, layout, mx, my, inventory_mode) {
-    if (sl.key == "Q") {
-        if (!inventory_mode || !game_paused()) return limb_arm_slot_key_held("arm_l");
-        if (keyboard_check(ord("Q"))) return true;
+    if (sl.slot == "arm_l") {
+        if (!inventory_mode) return limb_arm_slot_key_held("arm_l");
         return mouse_check_button(mb_left) && limb_ui_equip_hit(layout, mx, my) == "arm_l";
     }
-    if (sl.key == "E") {
-        if (!inventory_mode || !game_paused()) return limb_arm_slot_key_held("arm_r");
-        if (keyboard_check(ord("E"))) return true;
+    if (sl.slot == "arm_r") {
+        if (!inventory_mode) return limb_arm_slot_key_held("arm_r");
         return mouse_check_button(mb_right) && limb_ui_equip_hit(layout, mx, my) == "arm_r";
     }
-    return limb_ui_key_down(sl.key);
+    if (sl.slot == "leg_l") return limb_leg_slot_key_held("leg_l");
+    if (sl.slot == "leg_r") return limb_leg_slot_key_held("leg_r");
+    return false;
 }
 
 function limb_ui_draw_text_box(x, y, text, halign, valign, col, scale = 1) {
@@ -397,7 +408,7 @@ function limb_ui_compute_layout(ui) {
     var equip_band_l = stash_right + LIMB_UI_EQUIP_GAP_FROM_STASH;
     var equip_band_r = player_col_l - LIMB_UI_INVENTORY_PLAYER_COL_GAP;
     var equip_band_w = max(grid_w, equip_band_r - equip_band_l);
-    // bias > 0.5 shoves Q/E/Z/C grid toward the player preview column
+    // bias > 0.5 shoves equip grid toward the player preview column
     var equip_ox = equip_band_l + (equip_band_w - grid_w) * LIMB_UI_INVENTORY_EQUIP_CENTER_BIAS;
     var equip_right = equip_ox + grid_w;
     if (equip_right + LIMB_UI_INVENTORY_PLAYER_COL_GAP > player_col_l) {
@@ -439,10 +450,10 @@ function limb_ui_compute_layout(ui) {
     }
 
     var slot_meta = [
-        { slot: "arm_l", key: "Q", col: 0, row: 0 },
-        { slot: "arm_r", key: "E", col: 1, row: 0 },
-        { slot: "leg_l", key: "Z", col: 0, row: 1 },
-        { slot: "leg_r", key: "C", col: 1, row: 1 },
+        { slot: "arm_l", col: 0, row: 0 },
+        { slot: "arm_r", col: 1, row: 0 },
+        { slot: "leg_l", col: 0, row: 1 },
+        { slot: "leg_r", col: 1, row: 1 },
     ];
     var equip = [];
     for (var e = 0; e < array_length(slot_meta); e++) {
@@ -451,7 +462,7 @@ function limb_ui_compute_layout(ui) {
         var base = (meta.row == 0) ? arm_base : leg_base;
         array_push(equip, {
             slot: meta.slot,
-            key: meta.key,
+            key: limb_ui_bind_label(meta.slot),
             x: sx,
             base: base,
             key_below: true,
@@ -649,14 +660,15 @@ function limb_ui_draw_equip_cluster(ui, layout, inventory_mode) {
 
         var dim = limb_ui_equip_slot_dimmed(ui, sl.slot, inventory_mode);
         var key_col = dim ? make_color_rgb(110, 110, 128) : (flash ? c_yellow : c_white);
+        var ks = limb_ui_bind_label_scale(sl.key);
         if (sl.key_below) {
             limb_ui_draw_box(sl.x, sl.base, sl.w, sl.h, vis.sprite, vis.frame, sl.slot, flash, ok, inventory_mode, dim);
             draw_set_alpha(dim ? 0.5 : 1);
-            limb_ui_draw_text_box(kx, sl.base + kg, sl.key, fa_center, fa_top, key_col);
+            limb_ui_draw_text_box(kx, sl.base + kg, sl.key, fa_center, fa_top, key_col, ks);
             draw_set_alpha(1);
         } else {
             draw_set_alpha(dim ? 0.5 : 1);
-            limb_ui_draw_text_box(kx, sl.y1 - kg, sl.key, fa_center, fa_bottom, key_col);
+            limb_ui_draw_text_box(kx, sl.y1 - kg, sl.key, fa_center, fa_bottom, key_col, ks);
             draw_set_alpha(1);
             limb_ui_draw_box(sl.x, sl.base, sl.w, sl.h, vis.sprite, vis.frame, sl.slot, flash, ok, inventory_mode, dim);
         }
@@ -733,10 +745,10 @@ function limb_ui_draw_panel_compact(ui) {
     var layout = {
         gw: gw, gh: gh, scale: s,
         equip: [
-            { slot: "arm_l", key: "Q", x: col_l + arm_pinch, base: arm_base, key_below: false, w: bw, h: bh, y1: arm_base - bh, y2: arm_base },
-            { slot: "arm_r", key: "E", x: col_r - arm_pinch, base: arm_base, key_below: false, w: bw, h: bh, y1: arm_base - bh, y2: arm_base },
-            { slot: "leg_l", key: "Z", x: col_l, base: leg_base, key_below: true, w: bw, h: bh, y1: leg_base - bh, y2: leg_base },
-            { slot: "leg_r", key: "C", x: col_r, base: leg_base, key_below: true, w: bw, h: bh, y1: leg_base - bh, y2: leg_base },
+            { slot: "arm_l", key: limb_ui_bind_label("arm_l"), x: col_l + arm_pinch, base: arm_base, key_below: false, w: bw, h: bh, y1: arm_base - bh, y2: arm_base },
+            { slot: "arm_r", key: limb_ui_bind_label("arm_r"), x: col_r - arm_pinch, base: arm_base, key_below: false, w: bw, h: bh, y1: arm_base - bh, y2: arm_base },
+            { slot: "leg_l", key: limb_ui_bind_label("leg_l"), x: col_l, base: leg_base, key_below: true, w: bw, h: bh, y1: leg_base - bh, y2: leg_base },
+            { slot: "leg_r", key: limb_ui_bind_label("leg_r"), x: col_r, base: leg_base, key_below: true, w: bw, h: bh, y1: leg_base - bh, y2: leg_base },
         ],
         player_cx: cx, player_cy: cy, player_r: cs * 0.52,
     };
@@ -752,7 +764,7 @@ function limb_ui_draw_corner_hint(text) {
 }
 
 function limb_ui_draw_shift_hint() {
-    limb_ui_draw_corner_hint("SHIFT for INVENTORY");
+    limb_ui_draw_corner_hint("TAB for INVENTORY");
 }
 
 function limb_ui_draw(ui) {
@@ -765,7 +777,7 @@ function limb_ui_draw(ui) {
         limb_ui_draw_equip_cluster(ui, layout, true);
         limb_ui_draw_dragged(ui);
         limb_ui_draw_desc_panel(layout.desc_panel, ui.hover_desc);
-        limb_ui_draw_corner_hint("SHIFT to EXIT");
+        limb_ui_draw_corner_hint("TAB to EXIT");
     } else {
         limb_ui_draw_panel_compact(ui);
         limb_ui_draw_shift_hint();

@@ -186,16 +186,28 @@ function limb_draw_ranged_weapon(spr, subimg, pose, blend) {
     draw_sprite_ext(spr, subimg, pose.draw_x, pose.draw_y, pose.sx, pose.sy, pose.angle, blend, 1);
 }
 
-// Q / LMB left arm, E / RMB right arm (same as HUD)
+// Arms: mouse buttons (labels on HUD). Legs: Shift / Space.
 function limb_arm_slot_key_held(slot) {
-    if (slot == "arm_l") return keyboard_check(ord("Q")) || mouse_check_button(mb_left);
-    if (slot == "arm_r") return keyboard_check(ord("E")) || mouse_check_button(mb_right);
+    if (slot == "arm_l") return mouse_check_button(mb_left);
+    if (slot == "arm_r") return mouse_check_button(mb_right);
     return false;
 }
 
 function limb_arm_slot_key_pressed(slot) {
-    if (slot == "arm_l") return keyboard_check_pressed(ord("Q")) || mouse_check_button_pressed(mb_left);
-    if (slot == "arm_r") return keyboard_check_pressed(ord("E")) || mouse_check_button_pressed(mb_right);
+    if (slot == "arm_l") return mouse_check_button_pressed(mb_left);
+    if (slot == "arm_r") return mouse_check_button_pressed(mb_right);
+    return false;
+}
+
+function limb_leg_slot_key_held(slot) {
+    if (slot == "leg_l") return keyboard_check(vk_shift);
+    if (slot == "leg_r") return keyboard_check(vk_space);
+    return false;
+}
+
+function limb_leg_slot_key_pressed(slot) {
+    if (slot == "leg_l") return keyboard_check_pressed(vk_shift);
+    if (slot == "leg_r") return keyboard_check_pressed(vk_space);
     return false;
 }
 
@@ -513,8 +525,8 @@ function limb_hold_stop(_inst) {
 
 
 // ---------------------------------------------------------------------------------------------
-// PROGRESSION - you start with the default arm + leg only. Every cleared room unlocks 1 random
-// arm and 1 random leg (never a repeat). Unlocks and what you have equipped carry across rooms.
+// PROGRESSION - default arm + leg only. Each cleared room unlocks two random limbs (never repeats);
+// rewards favor legs (see limb_unlock_room_reward). Unlocks and loadout carry across rooms.
 // ---------------------------------------------------------------------------------------------
 function limb_progress_reset() {
     global.limb_unlocked = ["spr_arm_default", "spr_leg_default"];
@@ -548,19 +560,28 @@ function limb_unlock_random(kind) {
     return pick;
 }
 
-// Room clear: random arm + leg, or two random arms. global.limb_new lists them for the on-screen banner.
+// Room clear: two random unlocks, weighted toward legs. global.limb_new lists them for the banner.
 function limb_unlock_room_reward() {
     limb_progress_init();
     global.limb_new = [];
-    if (random(1) < 0.5) {
+    if (random(1) < 0.65) {
         var a = limb_unlock_random("arm");
         var l = limb_unlock_random("leg");
         if (a != "") array_push(global.limb_new, a);
         if (l != "") array_push(global.limb_new, l);
     } else {
-        repeat (2) {
-            var arm = limb_unlock_random("arm");
-            if (arm != "") array_push(global.limb_new, arm);
+        var arm = limb_unlock_random("arm");
+        if (arm != "") array_push(global.limb_new, arm);
+        if (random(1) < 0.7) {
+            var leg = limb_unlock_random("leg");
+            if (leg != "") array_push(global.limb_new, leg);
+            else {
+                var arm2 = limb_unlock_random("arm");
+                if (arm2 != "") array_push(global.limb_new, arm2);
+            }
+        } else {
+            var arm2 = limb_unlock_random("arm");
+            if (arm2 != "") array_push(global.limb_new, arm2);
         }
     }
 }
@@ -589,6 +610,11 @@ function limb_progress_restore(player) {
 function limb_inventory_sync(player) {
     limb_progress_init();
     player.limb_inventory = variable_clone(global.limb_unlocked);
+}
+
+function limb_reward_banner_dismiss() {
+    if (instance_exists(obj_game)) obj_game.reward_t = 0;
+    if (variable_global_exists("limb_new")) global.limb_new = [];
 }
 
 // called when a room is finished (door opens, or the N debug skip): gives the reward once

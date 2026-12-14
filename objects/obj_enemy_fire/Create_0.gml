@@ -7,6 +7,7 @@ shoot_rate = round(80 / 0.75);
 shoot_cd = irandom(shoot_rate);
 hold_range = 150;
 shoot_range = 300;
+spread_half_arc = 30;   // extra bolt: random bearing within ±this° of the aimed shot
 
 // manual spr_enemy_fire anim (sprites face right; image_index is 0 = editor frame 1)
 image_speed = 0;

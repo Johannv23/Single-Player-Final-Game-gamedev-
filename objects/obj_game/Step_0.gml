@@ -2,7 +2,7 @@
 
 if (game_paused()) exit;
 
-// ---- first frame: pathfinding grid (16px cells, blocked wherever a wall, cover or door is) ----
+// path grid, first Step (walls block cells)
 if (first_frame) {
     first_frame = false;
     grid = mp_grid_create(0, 0, ceil(room_width / 16), ceil(room_height / 16), 16, 16);
@@ -15,7 +15,7 @@ if (difficulty_tick >= GAME_FPS) {
     difficulty_sec += 1;
 }
 
-// ---- debug keys ----
+// debug
 if (keyboard_check_pressed(ord("R"))) room_restart();
 if (keyboard_check_pressed(ord("N"))) {
     limb_room_complete(self);          // skipping still hands out the reward so later rooms are testable
@@ -30,7 +30,7 @@ if (reward_t > 0) reward_t -= 1;
 wizard_splash_fx_step();
 goop_rings_step();
 
-// ---- spawn warnings count down, then the enemy appears ----
+// pending spawns countdown
 for (var i = array_length(pending) - 1; i >= 0; i--) {
     var p = pending[i];
     p.t -= 1;
@@ -44,7 +44,7 @@ for (var i = array_length(pending) - 1; i >= 0; i--) {
     }
 }
 
-// ---- waves: spawn the current wave a few at a time, then the next one, then open the door ----
+// wave spawns + clear
 if (wave_mode && !cleared) {
     if (array_length(wave_queue) > 0) {
         wave_gap -= 1;
@@ -63,10 +63,8 @@ if (wave_mode && !cleared) {
         if (wave_delay <= 0) {
             wave_i += 1;
             if (wave_i >= wave_total) {
-                cleared = true;
-				audio_play_sound(snd_level_pass, 0, false);
-                with (obj_door) open_door();
-                limb_room_complete(self);
+                game_room_cleared(self);
+                audio_play_sound(snd_level_pass, 0, false);
             } else {
                 wave_queue = variable_clone(waves[wave_i]);
                 wave_delay = inter_delay;
@@ -76,8 +74,7 @@ if (wave_mode && !cleared) {
     }
 }
 
-// ---- (no waves) brief lull with no enemies -> doors open ----
+// non-wave: empty room opens door
 if (!wave_mode && !cleared && array_length(pending) == 0 && instance_number(obj_enemy) == 0) {
-    cleared = true;
-    with (obj_door) open_door();
+    game_room_cleared(self);
 }

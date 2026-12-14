@@ -1,4 +1,4 @@
-// prototype limb powers - gonna change a lot (inventory etc)
+// Limb powers (arms, legs, goop, shield, hook, etc.)
 
 #macro LIMB_ABILITY_CD_FRAMES 40
 #macro SHOCKWAVE_EXPAND_FRAMES 58
@@ -65,7 +65,7 @@
 #macro DEFAULT_PUNCH_REACH 22
 #macro DEFAULT_PUNCH_DAMAGE 10
 #macro DEFAULT_PUNCH_KNOCK 8
-#macro TENTACLE_SWING_DAMAGE 16
+#macro TENTACLE_SWING_DAMAGE 13
 #macro TENTACLE_HIT_RADIUS 26
 #macro SHOCKWAVE_DAMAGE (TENTACLE_SWING_DAMAGE * 0.5)
 
@@ -725,14 +725,14 @@ function limbs_goop_ring_spawn(x, y) {
 
 function goop_rings_step() {
     if (!instance_exists(obj_game)) return;
-    var rings = obj_game.goop_rings;
+    var g = obj_game;
     var gcol = GOOP_RING_COL;
-    for (var i = array_length(rings) - 1; i >= 0; i--) {
-        var r = rings[i];
+    for (var i = array_length(g.goop_rings) - 1; i >= 0; i--) {
+        var r = g.goop_rings[i];
         r.life -= 1;
         if (r.life <= 0) {
             juice_burst(r.x, r.y, gcol, 10, -1, 180, 0.5, 2, 20, 2.5);
-            array_delete(rings, i, 1);
+            array_delete(g.goop_rings, i, 1);
             continue;
         }
         if (irandom(3) == 0) {   // bubbles rising out of the puddle
@@ -756,17 +756,30 @@ function goop_rings_step() {
     }
 }
 
+// Drawn from obj_juice (depth -16000) so the puddle stays visible above the lighting multiply pass.
 function goop_rings_draw() {
     if (!instance_exists(obj_game)) return;
-    for (var i = 0; i < array_length(obj_game.goop_rings); i++) {
-        var r = obj_game.goop_rings[i];
+    var rings = obj_game.goop_rings;
+    if (array_length(rings) <= 0) return;
+
+    gpu_set_blendmode(bm_normal);
+    draw_set_circle_precision(48);
+    var col = GOOP_RING_COL;
+    var rad = GOOP_RING_RADIUS;
+
+    for (var i = 0; i < array_length(rings); i++) {
+        var r = rings[i];
         var fade = clamp(r.life / GOOP_RING_LIFE_FRAMES, 0, 1);
-        draw_set_color(GOOP_RING_COL);
-        draw_set_alpha(0.4 + 0.5 * fade);
-        draw_circle(r.x, r.y, GOOP_RING_RADIUS, true);
+        draw_set_color(col);
+        draw_set_alpha(0.28 + 0.4 * fade);
+        draw_circle(r.x, r.y, rad, false);
+        draw_set_alpha(0.5 + 0.5 * fade);
+        for (var w = 0; w < 3; w++)
+            draw_circle(r.x, r.y, rad - w * 0.5, true);
     }
     draw_set_alpha(1);
     draw_set_color(c_white);
+    gpu_set_blendmode(bm_normal);
 }
 
 function wizard_proj_splash(x, y, damage) {

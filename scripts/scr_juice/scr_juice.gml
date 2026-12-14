@@ -1,21 +1,26 @@
 // Limb game - by Johann Varghese, Owen and team
 
-// ---------------------------------------------------------------------------------------------
-// JUICE - screen shake, hit-stop, slow-mo, particles, damage numbers, afterimages, rings, flashes.
-// All state lives in global.juice. obj_juice (created by obj_game) ticks and draws it.
-// Every function is safe to call when the system isn't up yet (it just does nothing).
+// global.juice — obj_juice Create/Step/Draw. Calls below are what the game uses.
 //
-//   juice_shake(0..1)                         camera trauma (0.1 small, 0.5 big)
-//   juice_hitstop(frames)                     freeze the game briefly (keep it 1-5)
-//   juice_slow(frames)                        half-speed slow motion
-//   juice_flash(col, alpha)                   full-screen flash
-//   juice_burst(x, y, col, n, dir, spread, spd_min, spd_max, life, size)   sparks
-//   juice_dust(x, y, n)                       grey puffs
-//   juice_number(x, y, value, col, big)       floating damage number
-//   juice_ring(x, y, r0, r1, life, col, width) expanding ring
-//   juice_ghost(spr, idx, x, y, xs, ys, ang, col, life, shrink, add)  afterimage
-//   juice_hit(enemy, dmg, col, dir) / juice_enemy_death(enemy, col, dir) / juice_equip_fx(limb)
-// ---------------------------------------------------------------------------------------------
+//   juice_init()              obj_juice Create
+//   juice_step()              obj_juice Step
+//   juice_draw()              obj_juice world Draw
+//   juice_draw_gui()          obj_juice GUI flash
+//
+//   juice_shake(amt)          camera bump (hits, guns, deaths, legs…)
+//   juice_hitstop(frames)     brief freeze (big hits, metal, shockwave…)
+//   juice_flash(col, alpha)   screen tint (shield, wizard, metal, wave kill)
+//
+//   juice_burst(...)          sparks (projectiles, limbs, shield, goop…)
+//   juice_ring(...)           shock rings (metal, shield, muzzle, goop…)
+//   juice_ghost(...)          swing/hook/spring afterimages
+//   juice_dust(x,y,n)         shockwave / hook / spring puffs
+//   juice_shell(x,y,dir)      gun eject (limbs_gun_fire_juice)
+//   juice_part(...)           goop drips, shockwave edge dots
+//
+//   juice_hit(enemy,dmg,col,dir)      obj_enemy take_damage
+//   juice_enemy_death(enemy,col,dir)  kill fx; last wave enemy adds slow-mo
+//   juice_equip_fx(limb)              new limb equipped (scr_equip)
 #macro JUICE_MAX_PARTS 600
 #macro JUICE_MAX_SHAKE 5
 #macro JUICE_TRAUMA_CAP 0.5      // shake never builds past this, however many hits land

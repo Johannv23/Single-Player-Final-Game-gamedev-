@@ -80,6 +80,7 @@ function limb_ui_set_projectiles_paused(paused) {
 }
 
 function game_paused() {
+    if (instance_exists(obj_game) && obj_game.victory) return true;
     if (instance_exists(obj_player) && obj_player.dead) return true;
     // hit-stop / slow-mo (scr_juice)
     if (variable_global_exists("juice") && (global.juice.hitstop > 0 || global.juice.slow_skip)) return true;
@@ -763,10 +764,6 @@ function limb_ui_draw_corner_hint(text) {
     draw_set_color(c_white);
 }
 
-function limb_ui_draw_shift_hint() {
-    limb_ui_draw_corner_hint("TAB for INVENTORY");
-}
-
 function limb_ui_draw(ui) {
     game_set_font();
     if (ui.inventory_open) {
@@ -780,6 +777,6 @@ function limb_ui_draw(ui) {
         limb_ui_draw_corner_hint("TAB to EXIT");
     } else {
         limb_ui_draw_panel_compact(ui);
-        limb_ui_draw_shift_hint();
+        limb_ui_draw_corner_hint("TAB for INVENTORY");
     }
 }

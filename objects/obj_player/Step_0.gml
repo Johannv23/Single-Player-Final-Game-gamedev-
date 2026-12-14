@@ -5,26 +5,32 @@ if (dead) {
     exit;
 }
 
+if (instance_exists(obj_game) && obj_game.victory) {
+    if (keyboard_check_pressed(vk_space)) player_death_restart();
+    if (keyboard_check_pressed(vk_tab)) victory_replay_final_room();
+    exit;
+}
+
 if (game_paused()) exit;
 
-// P: prototype speed + toggle limb loadout (default <-> prototype kit)
+// debug: P prototype kit, O strip limbs
 if (keyboard_check_pressed(ord("P")) || keyboard_check_pressed(ord("p"))) {
     limbs_prototype_grant(self);
     limb_prototype_toggle(self);
 }
 if (keyboard_check_pressed(ord("O"))) limb_unequip_all(self);
 
-// Leg abilities read keys before committed movement (same-frame hook start).
+// legs read keys before walk (hook same frame)
 limbs_legs_input(self);
 
-// Leg hook / spring: committed movement - no normal walk this frame
+// hook/spring owns movement this frame
 if (limbs_hook_step(self) || limbs_spring_step(self)) {
-	move_unstick_inst(self);
-	if (invuln > 0) invuln -= 1;
-	if (hurt_flash > 0) hurt_flash -=1;
-	depth = -bbox_bottom;
-	limbs_step_abilities_only(self);
-	exit;
+    move_unstick_inst(self);
+    if (invuln > 0) invuln -= 1;
+    if (hurt_flash > 0) hurt_flash -= 1;
+    depth = -bbox_bottom;
+    limbs_step_abilities_only(self);
+    exit;
 }
 
 
@@ -63,6 +69,6 @@ limbs_step(self);
 
 if (hp <= 0) {
     hp = 0;
-	audio_play_sound(snd_youdied, 0, false);
+    audio_play_sound(snd_youdied, 0, false);
     dead = true;
 }

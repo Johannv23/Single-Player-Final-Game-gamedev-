@@ -1,3 +1,4 @@
+// hold position while paused (inventory / hit-stop)
 if (pause_bolt || game_paused()) {
     x = pause_bolt_x;
     y = pause_bolt_y;

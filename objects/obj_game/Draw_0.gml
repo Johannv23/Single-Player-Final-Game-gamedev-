@@ -9,7 +9,6 @@ for (var i = 0; i < array_length(pending); i++) {
     draw_set_alpha(0.8 - 0.5 * k);
     draw_circle(p.x, p.y, 6 + 18 * k, true);
 }
-goop_rings_draw();
 wizard_splash_fx_draw();
 
 draw_set_alpha(1);

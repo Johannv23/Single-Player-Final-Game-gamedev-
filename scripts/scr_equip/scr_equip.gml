@@ -1,14 +1,6 @@
 // Limb game - by Johann Varghese, Owen and team
 
-// ---------------------------------------------------------------------------------------------
-// LIMB EQUIP / LOADOUT - player knows what is equipped per slot; visuals follow loadout.
-//
-//   limb_loadout_init(player)           // once in Create
-//   limb_equip(player, "arm_r", spr_x)  // equip + remember
-//   limb_loadout_apply(player)         // push saved loadout to limb instances
-//   limb_get_equipped_id(player, "arm_r") // e.g. "spr_arm_tentacle"
-//   limb_slot_has(player, "arm_r", "spr_arm_tentacle")
-// ---------------------------------------------------------------------------------------------
+// Equip / loadout: limb_equip, limb_get_equipped_id, limb_loadout_apply on player.
 #macro LIMB_ARM_SCALE 0.8
 #macro LIMB_LEG_SCALE 0.64
 #macro LIMB_LEG_SLOT_X_L -5
@@ -422,11 +414,6 @@ function limb_inventory_init(player) {
     if (!variable_instance_exists(player, "limb_inventory")) player.limb_inventory = [];
 }
 
-function limb_inventory_owns(player, sprite_id) {
-    limb_inventory_init(player);
-    return array_contains(player.limb_inventory, sprite_id);
-}
-
 function limb_inventory_grant_all(player) {
     limb_inventory_init(player);
     player.limb_inventory = [];
@@ -438,13 +425,7 @@ function limb_inventory_grant_all(player) {
     global.limb_unlocked = variable_clone(player.limb_inventory);   // P cheat unlocks everything for the run
 }
 
-// ---------------------------------------------------------------------------------------------
-// LIMB SOUNDS - just drop files in _sounds_drop/ and run  python3 _tools/import_sounds.py
-// Naming (no code needed):  snd_<limb id without "spr_">_<event>
-//   events: equip, use          e.g. snd_arm_tentacle_use, snd_leg_goop_equip, snd_wheel_use
-// Generic fallbacks if a limb has none:  snd_limb_equip, snd_limb_use
-// Missing sound = silent, never an error.
-// ---------------------------------------------------------------------------------------------
+// Sounds: snd_<limbName>_<equip|use|...> in project, or snd_limb_equip / snd_limb_use fallback.
 #macro LIMB_SOUND_DEBUG true   // prints what every limb sound looks for into the Output window; set false when it works
 
 function limb_sound(_id, _event) {
@@ -524,11 +505,9 @@ function limb_hold_stop(_inst) {
 }
 
 
-// ---------------------------------------------------------------------------------------------
-// PROGRESSION - default arm + leg only. Each cleared room unlocks two random limbs (never repeats);
-// rewards favor legs (see limb_unlock_room_reward). Unlocks and loadout carry across rooms.
-// ---------------------------------------------------------------------------------------------
+// Progression: unlock pool per room clear; saved loadout crosses rooms.
 function limb_progress_reset() {
+    randomize();   // otherwise irandom() is identical every run (same unlock order)
     global.limb_unlocked = ["spr_arm_default", "spr_leg_default"];
     global.limb_saved = undefined;
     global.limb_new = [];
@@ -543,46 +522,53 @@ function limb_is_unlocked(_id) {
     return array_contains(global.limb_unlocked, _id);
 }
 
-// unlock one random limb of this kind ("arm" / "leg"); returns its id, or "" if everything is unlocked
-function limb_unlock_random(kind) {
+// Locked reward limbs; optional kind filter "arm" / "leg". Starters and missing sprites excluded.
+function limb_unlock_reward_pool(kind = "") {
     limb_progress_init();
     var pool = [];
     var cat = limb_ui_catalog();
     for (var i = 0; i < array_length(cat); i++) {
-        if (cat[i].kind != kind) continue;
-        if (limb_catalog_sprite(cat[i].id) == -1) continue;
-        if (array_contains(global.limb_unlocked, cat[i].id)) continue;
-        array_push(pool, cat[i].id);
+        if (kind != "" && cat[i].kind != kind) continue;
+        var _id = cat[i].id;
+        if (_id == "spr_arm_default" || _id == "spr_leg_default" || _id == "base") continue;
+        if (limb_catalog_sprite(_id) == -1) continue;
+        if (array_contains(global.limb_unlocked, _id)) continue;
+        array_push(pool, _id);
     }
-    if (array_length(pool) == 0) return "";
-    var pick = pool[irandom(array_length(pool) - 1)];
-    array_push(global.limb_unlocked, pick);
-    return pick;
+    return pool;
 }
 
-// Room clear: two random unlocks, weighted toward legs. global.limb_new lists them for the banner.
+function limb_unlock_commit(_id) {
+    if (_id == "" || array_contains(global.limb_unlocked, _id)) return false;
+    array_push(global.limb_unlocked, _id);
+    return true;
+}
+
+// 50/50 arm vs leg when both have unlocks left; uniform within that kind; then irandom on limb id.
+function limb_unlock_pick_balanced() {
+    var arms = limb_unlock_reward_pool("arm");
+    var legs = limb_unlock_reward_pool("leg");
+    var na = array_length(arms);
+    var nl = array_length(legs);
+    if (na <= 0 && nl <= 0) return "";
+
+    var pool = [];
+    if (na > 0 && nl > 0) pool = (irandom(1) == 0) ? arms : legs;
+    else if (na > 0) pool = arms;
+    else pool = legs;
+
+    var pick = pool[irandom(array_length(pool) - 1)];
+    return limb_unlock_commit(pick) ? pick : "";
+}
+
+// Room clear: two independent balanced picks (second never duplicates — commit + rebuilt pools).
 function limb_unlock_room_reward() {
     limb_progress_init();
     global.limb_new = [];
-    if (random(1) < 0.65) {
-        var a = limb_unlock_random("arm");
-        var l = limb_unlock_random("leg");
-        if (a != "") array_push(global.limb_new, a);
-        if (l != "") array_push(global.limb_new, l);
-    } else {
-        var arm = limb_unlock_random("arm");
-        if (arm != "") array_push(global.limb_new, arm);
-        if (random(1) < 0.7) {
-            var leg = limb_unlock_random("leg");
-            if (leg != "") array_push(global.limb_new, leg);
-            else {
-                var arm2 = limb_unlock_random("arm");
-                if (arm2 != "") array_push(global.limb_new, arm2);
-            }
-        } else {
-            var arm2 = limb_unlock_random("arm");
-            if (arm2 != "") array_push(global.limb_new, arm2);
-        }
+    repeat (2) {
+        var _id = limb_unlock_pick_balanced();
+        if (_id == "") break;
+        array_push(global.limb_new, _id);
     }
 }
 
@@ -606,7 +592,7 @@ function limb_progress_restore(player) {
     global.limb_silent = false;
 }
 
-// the stash (shift inventory) holds exactly what you have unlocked
+// TAB inventory stash mirrors global.limb_unlocked
 function limb_inventory_sync(player) {
     limb_progress_init();
     player.limb_inventory = variable_clone(global.limb_unlocked);
@@ -621,6 +607,9 @@ function limb_reward_banner_dismiss() {
 function limb_room_complete(game) {
     if (game.reward_given) return;
     game.reward_given = true;
+    var _arms = limb_unlock_reward_pool("arm");
+    var _legs = limb_unlock_reward_pool("leg");
+    if (array_length(_arms) + array_length(_legs) <= 0) return;
     limb_unlock_room_reward();
     game.reward_t = 480;
 }

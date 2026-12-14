@@ -53,9 +53,7 @@ function proj_meeting_stop_wall(_x, _y) {
     return stop;
 }
 
-// Sub-pixel movement + pixel-step collision against obj_wall (the professor's move_collide).
-// Needs hsp, vsp, x_rem, y_rem set in Create. The fractional part of the speed is carried to
-// the next frame, so 1.5 px/frame moves 1, 2, 1, 2... and the instance always sits on whole pixels.
+// Pixel-step wall collide; uses hsp, vsp, x_rem, y_rem on the instance.
 
 function spawn_difficulty_mult() {
     if (!instance_exists(obj_game)) return 1;
@@ -122,10 +120,30 @@ function move_unstick_inst(inst, max_steps = 20) {
     }
 }
 
+// Knockback can park enemies inside obj_wall; nudge out (cardinals, then ring search like shield bubble).
+function enemy_eject_from_walls(inst, max_r = 56) {
+    if (!instance_exists(inst)) return;
+    move_unstick_inst(inst, 28);
+    with (inst) {
+        if (!place_meeting(x, y, obj_wall)) return;
+        var ox = x, oy = y;
+        for (var r = 4; r <= max_r; r += 4) {
+            for (var k = 0; k < 24; k++) {
+                var a = k * 15;
+                var tx = ox + lengthdir_x(r, a);
+                var ty = oy + lengthdir_y(r, a);
+                if (!place_meeting(tx, ty, obj_wall)) {
+                    x = tx;
+                    y = ty;
+                    exit;
+                }
+            }
+        }
+    }
+}
 
-// ---- debug: draw every solid (walls are invisible, so their own Draw events never run) ----
-// Called from obj_juice's Draw event. Toggle with B (or F3). Colors: wall = gray, cover = aqua,
-// landmark = purple, door = yellow (red once open), spawn = red ring.
+
+// Debug solids (B / F3); drawn from obj_juice.
 function debug_draw_solids() {
     if (!global.show_hitboxes) exit;
     draw_set_alpha(0.3);
@@ -149,9 +167,7 @@ function debug_draw_solids() {
 }
 
 
-// ---- waves ----
-// Rooms listed here run fixed waves (next wave starts once the last enemy dies, door opens after the final one).
-// Rooms not listed keep the old endless random spawns. Default limbs (punch = 10 dmg): grunt 18 hp, fire 60 hp.
+// ---- waves (listed rooms use tables; others use obj_spawn endless) ----
 function wave_make(grunts, fires, waters = 0, spawn_mul = undefined) {
     var m = is_undefined(spawn_mul) ? ENEMY_SPAWN_COUNT : spawn_mul;
     grunts *= m;
@@ -165,15 +181,16 @@ function wave_make(grunts, fires, waters = 0, spawn_mul = undefined) {
     return a;
 }
 
-// Optional rooms not in every .yyp (Room2, room_6) — never compare to a missing asset constant.
+// Room asset may be missing from .yyp — compare by name, not bare constant.
 function waves_room_matches(rm, asset_name) {
     var idx = asset_get_index(asset_name);
     return (idx != -1 && rm == idx);
 }
 
-// Difficulty curve (limb rewards on clear — see limb_unlock_room_reward).
-// Enemy art progression: grunts only -> fire (room_1 wave 2+) -> water from room_3 only.
-// Wave count: intro 1, room_1–2 have 2, room_3 has 3, room_4+ have 4. Totals rise each room (× ENEMY_SPAWN_COUNT in wave_make).
+function waves_is_room6(rm) {
+    return waves_room_matches(rm, "room_6");
+}
+
 function waves_for_room(rm) {
     // spawn_mul 1 = exact counts (no ENEMY_SPAWN_COUNT stack); intro ≤5, room_1 ≤8 total
     if (rm == room_intro) return [wave_make(5, 0, 0, 1)];
@@ -186,10 +203,8 @@ function waves_for_room(rm) {
     if (rm == room_5) return [
         wave_make(8, 2), wave_make(7, 3), wave_make(7, 4, 2), wave_make(6, 5, 3),
     ];
-  // optional room_6 asset; else late-game Room2 acts as the sixth combat room
-    var _r6 = asset_get_index("room_6");
-    if (_r6 != -1 && rm == _r6) return [
-        wave_make(7, 2), wave_make(6, 3), wave_make(6, 4, 1), wave_make(5, 5, 2),
+    if (waves_is_room6(rm)) return [
+        wave_make(9, 2), wave_make(8, 4), wave_make(8, 5, 2), wave_make(7, 6, 3),
     ];
     if (waves_room_matches(rm, "Room2")) return [
         wave_make(8, 2), wave_make(7, 3), wave_make(6, 4, 2), wave_make(5, 5, 2),
@@ -202,8 +217,7 @@ function waves_hp_mult(rm) {
     if (rm == room_3) return 1.25;
     if (rm == room_4) return 1.35;
     if (rm == room_5) return 1.5;
-    var _r6 = asset_get_index("room_6");
-    if (_r6 != -1 && rm == _r6) return 1.65;
+    if (waves_is_room6(rm)) return 1.65;
     if (waves_room_matches(rm, "Room2")) return 1.75;
     return 1;
 }
@@ -213,8 +227,7 @@ function waves_max_alive(rm) {
     if (rm == room_3) return 7;
     if (rm == room_4) return 11;
     if (rm == room_5) return 13;
-    var _r6 = asset_get_index("room_6");
-    if (_r6 != -1 && rm == _r6) return 11;
+    if (waves_is_room6(rm)) return 14;
     if (waves_room_matches(rm, "Room2")) return 12;
     return 6;
 }
@@ -223,8 +236,7 @@ function waves_max_alive(rm) {
 function waves_intra_gap(rm) {
     if (rm == room_4) return 14;
     if (rm == room_5) return 10;
-    var _r6 = asset_get_index("room_6");
-    if (_r6 != -1 && rm == _r6) return 10;
+    if (waves_is_room6(rm)) return 8;
     if (waves_room_matches(rm, "Room2")) return 8;
     if (rm == room_3) return 24;
     return 32;
@@ -233,28 +245,36 @@ function waves_intra_gap(rm) {
 // Calm between waves at room start / after a wave clears.
 function waves_inter_delay(rm) {
     if (rm == room_4 || rm == room_5) return 75;
-    var _r6 = asset_get_index("room_6");
-    if ((_r6 != -1 && rm == _r6) || waves_room_matches(rm, "Room2")) return 55;
+    if (waves_is_room6(rm) || waves_room_matches(rm, "Room2")) return 55;
     return 100;
 }
 
 // How far the player must be before an obj_spawn can be used (waves pick random free points).
 function waves_spawn_player_dist(rm) {
     if (rm == room_4 || rm == room_5) return 130;
-    var _r6 = asset_get_index("room_6");
-    if ((_r6 != -1 && rm == _r6) || waves_room_matches(rm, "Room2")) return 100;
+    if (waves_is_room6(rm) || waves_room_matches(rm, "Room2")) return 90;
     return 180;
 }
 
 // Water enemies: wave tables only from room_3; block endless spawns in intro / room_1 / room_2.
 function campaign_water_unlocked() {
-    var _r6 = asset_get_index("room_6");
     return (room == room_3 || room == room_4 || room == room_5
-        || waves_room_matches(room, "Room2") || (_r6 != -1 && room == _r6));
+        || waves_room_matches(room, "Room2") || waves_is_room6(room));
 }
 
-// returns something with .x / .y, or undefined if nothing is free. If the room has an eye, everything spawns around it.
+// Returns an instance id at a spawn point (.x / .y), or undefined. Prefers obj_spawn; eye ring is fallback only.
 function wave_spawn_point(obj) {
+    var px = instance_exists(obj_player) ? obj_player.x : 0;
+    var py = instance_exists(obj_player) ? obj_player.y : 0;
+    var pend = instance_exists(obj_game) ? obj_game.pending : [];
+    var min_dist = waves_spawn_player_dist(room);
+
+    var pick = wave_spawn_point_from_markers(obj, px, py, pend, min_dist);
+    if (pick != noone) return pick;
+    if (min_dist > 0)
+        pick = wave_spawn_point_from_markers(obj, px, py, pend, 0);
+    if (pick != noone) return pick;
+
     if (instance_exists(obj_eye)) {
         var e = instance_find(obj_eye, 0);
         repeat (24) {
@@ -262,15 +282,15 @@ function wave_spawn_point(obj) {
             var sx = e.x + lengthdir_x(r, a), sy = e.y - 20 + lengthdir_y(r, a) * 0.7;
             if (collision_circle(sx, sy, 14, obj_wall, false, true) == noone) return { x: sx, y: sy };
         }
-        return undefined;
     }
+    return undefined;
+}
+
+function wave_spawn_point_from_markers(obj, px, py, pend, min_dist) {
+    if (instance_number(obj_spawn) <= 0) return noone;
     var cands = [], side = [];
-    var px = instance_exists(obj_player) ? obj_player.x : 0;
-    var py = instance_exists(obj_player) ? obj_player.y : 0;
-    var pend = obj_game.pending;
-    var min_dist = waves_spawn_player_dist(room);
     with (obj_spawn) {
-        if (point_distance(x, y, px, py) < min_dist) continue;
+        if (min_dist > 0 && point_distance(x, y, px, py) < min_dist) continue;
         var taken = false;
         for (var i = 0; i < array_length(pend); i++) {
             if (point_distance(pend[i].x, pend[i].y, x, y) < 4) taken = true;
@@ -281,14 +301,62 @@ function wave_spawn_point(obj) {
         if (obj == obj_enemy_water && x >= room_width / 2) array_push(side, id);
     }
     if (array_length(side) > 0) cands = side;
-    if (array_length(cands) == 0) return undefined;
+    if (array_length(cands) == 0) return noone;
     return cands[irandom(array_length(cands) - 1)];
+}
+
+function game_is_final_room(_rm = room) {
+    return room_next(_rm) == -1;
+}
+
+function game_room_cleared(game) {
+    game.cleared = true;
+    if (game_is_final_room()) game.victory = true;
+    with (obj_door) open_door();
+    limb_room_complete(game);
 }
 
 function player_death_restart() {
     limb_progress_reset();
     global.limb_saved = undefined;
     room_goto(room_intro);
+}
+
+function victory_replay_final_room() {
+    if (!game_is_final_room()) return;
+    global.limb_preserve_progress = true;
+    if (instance_exists(obj_player)) limb_progress_save(obj_player);
+    room_restart();
+}
+
+function victory_draw_gui() {
+    if (!instance_exists(obj_game) || !obj_game.victory) exit;
+    var gw = display_get_gui_width();
+    var gh = display_get_gui_height();
+    var cx = gw / 2;
+    var cy = gh * 0.4;
+    draw_set_alpha(0.55);
+    draw_set_color(c_black);
+    draw_rectangle(0, 0, gw, gh, false);
+    draw_set_alpha(1);
+    game_set_font();
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_color(c_black);
+    draw_text_transformed(cx + 2, cy + 2, "VICTORY", 1.4, 1.4, 0);
+    draw_set_color(c_yellow);
+    draw_text_transformed(cx, cy, "VICTORY", 1.4, 1.4, 0);
+    draw_set_color(c_black);
+    draw_text_transformed(cx + 2, cy + 48 + 2, "SPACE — NEW RUN", 0.95, 0.95, 0);
+    draw_set_color(c_ltgray);
+    draw_text_transformed(cx, cy + 48, "SPACE — NEW RUN", 0.95, 0.95, 0);
+    draw_set_color(c_black);
+    draw_text_transformed(cx + 2, cy + 82 + 2, "TAB — PLAY THIS ROOM AGAIN", 0.95, 0.95, 0);
+    draw_set_color(c_white);
+    draw_text_transformed(cx, cy + 82, "TAB — PLAY THIS ROOM AGAIN", 0.95, 0.95, 0);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_color(c_white);
 }
 
 function player_death_draw_gui() {

@@ -2,15 +2,14 @@
 
 // Room controller: props, pathfinding grid, spawning, door, debug keys.
 
-// Props are painted as sprites on the "Props" asset layer by _tools/build_room.py.
-// At room start each one becomes a solid-footprint, depth-sorted obj_prop (same trick as the sword game).
+// Props layer sprites -> obj_prop instances (solid footprint, depth sorted).
 var lay = layer_get_id("Props");
 if (lay != -1) {
     var els = layer_get_all_elements(lay);
     for (var i = 0; i < array_length(els); i++) {
         var el = els[i];
         if (layer_get_element_type(el) != layerelementtype_sprite) continue;
-        // the struct sets these before obj_prop's Create runs, so its depth uses the right mask
+        // struct fields apply before obj_prop Create
         instance_create_layer(layer_sprite_get_x(el), layer_sprite_get_y(el), "Instances", obj_prop, {
             sprite_index: layer_sprite_get_sprite(el),
             image_index:  layer_sprite_get_index(el),
@@ -33,9 +32,12 @@ max_alive = waves_max_alive(room);
 hp_mult = waves_hp_mult(room);     // enemies get tougher as you collect limbs
 reward_given = false;
 reward_t = 0;                      // frames the "new limbs" banner stays up
-if (room == room_intro) limb_progress_reset();   // fresh run (death also resets then room_goto here)
+if (room == room_intro && (!variable_global_exists("limb_preserve_progress") || !global.limb_preserve_progress))
+    limb_progress_reset();
+global.limb_preserve_progress = false;
 limb_progress_init();
 cleared = false;
+victory = false;
 
 // waves (see waves_for_room in scr_utility); rooms without a table keep the endless random spawns
 var _w = waves_for_room(room);

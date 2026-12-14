@@ -47,14 +47,27 @@ var tx = obj_player.x + obj_player.hsp * lead;
 var ty = obj_player.y + obj_player.vsp * lead;
 var aim = point_direction(x, y, tx, ty) + random_range(-10, 10);
 
-var proj = instance_create_depth(x, y, depth - 1, obj_proj_wizard);
+var _spd = 5 * 0.25;
+var _d = depth - 1;
+var _half = variable_instance_exists(id, "spread_half_arc") ? spread_half_arc : 30;
+
+var proj = instance_create_depth(x, y, _d, obj_proj_wizard);
 proj.direction = aim;
-proj.bolt_speed = 5 * 0.25;
+proj.bolt_speed = _spd;
 proj.speed = 0;
 proj.hspeed = 0;
 proj.vspeed = 0;
 proj.damage = touch_damage;
 proj.target_player = true;
+
+var proj2 = instance_create_depth(x, y, _d, obj_proj_wizard);
+proj2.direction = aim + random_range(-_half, _half);
+proj2.bolt_speed = _spd;
+proj2.speed = 0;
+proj2.hspeed = 0;
+proj2.vspeed = 0;
+proj2.damage = touch_damage;
+proj2.target_player = true;
 
 shoot_cd = shoot_rate;
 fire_pose_t = max(18, round(shoot_rate * 0.22));

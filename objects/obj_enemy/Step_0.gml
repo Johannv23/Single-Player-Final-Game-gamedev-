@@ -9,13 +9,11 @@ sq_y = lerp(sq_y, 1, 0.3);
 if (stun > 0) {              // zapped - frozen in place, jittering
     stun -= 1;
     if (stun mod 2 == 0) sq_x = 1.12;
-    exit;
-}
-if (!instance_exists(obj_player)) exit;
+} else if (instance_exists(obj_player)) {
 
 var tx = obj_player.x, ty = obj_player.y;
 
-// ---- follow a path around walls, re-planned about twice a second ----
+// mp_grid path to player (~1 Hz replan)
 path_t -= 1;
 if (path_t <= 0 && obj_game.grid != -1) {
     path_t = 25 + irandom(10);
@@ -38,13 +36,20 @@ if (hold < 0 || dist_p > hold) {
     if (!place_meeting(x, y + my, obj_wall)) y += my;
 }
 
-// touching the player hurts (the player has a short grace period after each hit)
+// touch damage + brief player invuln
 if (place_meeting(x, y, obj_player) && obj_player.invuln <= 0 && !game_paused()) {
     obj_player.hp -= touch_damage;
     if (obj_player.hp <= 0) { obj_player.hp = 0; obj_player.dead = true; }
     obj_player.invuln = 40;
     obj_player.hurt_flash = 12;
-	audio_play_sound(snd_player_hit, 0, false);
+    audio_play_sound(snd_player_hit, 0, false);
 }
 
+} else if (!instance_exists(obj_player)) {
+    enemy_eject_from_walls(self);
+    depth = -bbox_bottom;
+    exit;
+}
+
+enemy_eject_from_walls(self);
 depth = -bbox_bottom;

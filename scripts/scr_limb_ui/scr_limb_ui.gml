@@ -171,7 +171,7 @@ function limb_ui_limb_display_name(equipped_id) {
         case "spr_leg_muscle": return "Muscle Leg";
         case "spr_leg_goop": return "Goop Leg";
         case "spr_wheel": return "Wheel";
-        case "spr_leg_spring": return "Spring Leg";
+        case "spr_leg_spring": return "Grapple";
         case "spr_leg_hook": return "Hook Leg";
         case "spr_arm_default": return "Default Arm";
         case "spr_leg_default": return "Default Leg";

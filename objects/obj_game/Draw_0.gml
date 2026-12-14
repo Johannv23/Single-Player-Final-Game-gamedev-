@@ -1,5 +1,8 @@
 // Limb game - by Johann Varghese, Owen and Ben
 
+// floor goop (obj_game depth 0 — draws before player/enemies at -bbox_bottom)
+goop_rings_draw();
+
 // spawn warnings: a red ring that shrinks onto the spot just before the enemy appears
 for (var i = 0; i < array_length(pending); i++) {
     var p = pending[i];

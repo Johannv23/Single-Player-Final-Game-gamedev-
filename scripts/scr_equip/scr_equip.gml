@@ -561,7 +561,19 @@ function limb_unlock_pick_balanced() {
     return limb_unlock_commit(pick) ? pick : "";
 }
 
-// Room clear: two independent balanced picks (second never duplicates — commit + rebuilt pools).
+// Room clear: `count` random unlocks of one kind (pool rebuilt after each commit — no duplicates).
+function limb_unlock_grant_random_kind(kind, count) {
+    limb_progress_init();
+    global.limb_new = [];
+    repeat (count) {
+        var pool = limb_unlock_reward_pool(kind);
+        if (array_length(pool) <= 0) break;
+        var pick = pool[irandom(array_length(pool) - 1)];
+        if (limb_unlock_commit(pick)) array_push(global.limb_new, pick);
+    }
+}
+
+// Two independent balanced picks (arm/leg coin flip per pick).
 function limb_unlock_room_reward() {
     limb_progress_init();
     global.limb_new = [];
@@ -603,13 +615,23 @@ function limb_reward_banner_dismiss() {
     if (variable_global_exists("limb_new")) global.limb_new = [];
 }
 
-// called when a room is finished (door opens, or the N debug skip): gives the reward once
+// Room clear rewards: intro = 2 arms, room_1 = 2 legs, later rooms = balanced random picker.
 function limb_room_complete(game) {
     if (game.reward_given) return;
     game.reward_given = true;
-    var _arms = limb_unlock_reward_pool("arm");
-    var _legs = limb_unlock_reward_pool("leg");
-    if (array_length(_arms) + array_length(_legs) <= 0) return;
-    limb_unlock_room_reward();
-    game.reward_t = 480;
+
+    if (room == room_intro) {
+        if (array_length(limb_unlock_reward_pool("arm")) <= 0) return;
+        limb_unlock_grant_random_kind("arm", 2);
+    } else if (room == room_1) {
+        if (array_length(limb_unlock_reward_pool("leg")) <= 0) return;
+        limb_unlock_grant_random_kind("leg", 2);
+    } else {
+        var _arms = limb_unlock_reward_pool("arm");
+        var _legs = limb_unlock_reward_pool("leg");
+        if (array_length(_arms) + array_length(_legs) <= 0) return;
+        limb_unlock_room_reward();
+    }
+
+    if (array_length(global.limb_new) > 0) game.reward_t = 480;
 }

@@ -756,7 +756,7 @@ function goop_rings_step() {
     }
 }
 
-// Drawn from obj_juice (depth -16000) so the puddle stays visible above the lighting multiply pass.
+// Drawn from obj_game Draw (depth 0) so puddles sit under Y-sorted actors.
 function goop_rings_draw() {
     if (!instance_exists(obj_game)) return;
     var rings = obj_game.goop_rings;

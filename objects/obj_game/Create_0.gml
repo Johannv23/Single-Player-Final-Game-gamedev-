@@ -33,7 +33,7 @@ max_alive = waves_max_alive(room);
 hp_mult = waves_hp_mult(room);     // enemies get tougher as you collect limbs
 reward_given = false;
 reward_t = 0;                      // frames the "new limbs" banner stays up
-if (room == rm_room_0) limb_progress_reset();   // first room = a fresh run
+if (room == room_intro) limb_progress_reset();   // fresh run (death also resets then room_goto here)
 limb_progress_init();
 cleared = false;
 
@@ -44,8 +44,10 @@ waves = wave_mode ? _w : [];
 wave_total = array_length(waves);
 wave_i = -1;            // index of the wave being fought (-1 = not started)
 wave_queue = [];        // enemies of the current wave still to spawn
-wave_delay = 100;       // frames of calm before the next wave
-wave_gap = 0;           // frames between spawns inside a wave
+inter_delay = waves_inter_delay(room);
+intra_gap = waves_intra_gap(room);
+wave_delay = inter_delay;   // frames of calm before the next wave
+wave_gap = 0;               // frames between spawns inside a wave
 difficulty_sec = 0;
 difficulty_tick = 0;
 

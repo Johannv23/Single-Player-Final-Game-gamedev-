@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 if (game_paused()) exit;
 
@@ -41,6 +41,7 @@ if (hold < 0 || dist_p > hold) {
 // touching the player hurts (the player has a short grace period after each hit)
 if (place_meeting(x, y, obj_player) && obj_player.invuln <= 0 && !game_paused()) {
     obj_player.hp -= touch_damage;
+    if (obj_player.hp <= 0) { obj_player.hp = 0; obj_player.dead = true; }
     obj_player.invuln = 40;
     obj_player.hurt_flash = 12;
 	audio_play_sound(snd_player_hit, 0, false);

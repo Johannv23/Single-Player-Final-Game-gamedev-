@@ -14,6 +14,7 @@ facing = 6;             // 0-7, one step per 45 degrees: 0 right, 2 up, 4 left, 
 
 max_hp = 100;
 hp = max_hp;
+dead = false;
 invuln = 0;             // frames of grace after a hit
 hurt_flash = 0;
 

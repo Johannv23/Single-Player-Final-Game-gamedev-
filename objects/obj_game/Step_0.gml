@@ -37,7 +37,9 @@ for (var i = array_length(pending) - 1; i >= 0; i--) {
     if (p.t <= 0 && instance_number(obj_enemy) >= max_alive) p.t = 1;   // full: wait for a free slot
     if (p.t <= 0) {
         var _e = instance_create_layer(p.x, p.y, "Instances", p.obj);
-        if (wave_mode && hp_mult != 1) { _e.max_hp = round(_e.max_hp * hp_mult); _e.hp = _e.max_hp; }
+        _e.max_hp = max(1, round(_e.max_hp * ENEMY_HP_SCALE));
+        if (wave_mode && hp_mult != 1) _e.max_hp = max(1, round(_e.max_hp * hp_mult));
+        _e.hp = _e.max_hp;
         array_delete(pending, i, 1);
     }
 }
@@ -53,7 +55,7 @@ if (wave_mode && !cleared) {
                 array_pop(wave_queue);
                 with (obj_eye) pulse = 1;
                 array_push(pending, { x: _sp.x, y: _sp.y, obj: _o, t: warn_frames });
-                wave_gap = 45;
+                wave_gap = intra_gap;
             }
         }
     } else if (array_length(pending) == 0 && instance_number(obj_enemy) == 0) {
@@ -67,8 +69,8 @@ if (wave_mode && !cleared) {
                 limb_room_complete(self);
             } else {
                 wave_queue = variable_clone(waves[wave_i]);
-                wave_delay = 120;
-                wave_gap = 20;
+                wave_delay = inter_delay;
+                wave_gap = intra_gap;
             }
         }
     }

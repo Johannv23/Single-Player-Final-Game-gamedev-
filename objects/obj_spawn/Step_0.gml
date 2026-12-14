@@ -17,6 +17,6 @@ if (spawn_chance_roll(SPAWN_CHANCE_GRUNT)) {
 if (spawn_chance_roll(SPAWN_CHANCE_FIRE)) {
     spawn_queue_enemy(obj_enemy_fire);
 }
-if (spawn_chance_roll(SPAWN_CHANCE_WATER)) {
+if (campaign_water_unlocked() && spawn_chance_roll(SPAWN_CHANCE_WATER)) {
     spawn_queue_enemy(obj_enemy_water);
 }

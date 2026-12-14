@@ -16,7 +16,7 @@ if (!flower_seed)
 life -= 1;
 
 if (life <= 0) instance_destroy();
-if (place_meeting(x, y, obj_wall)) {
+if (proj_meeting_stop_wall(x, y)) {
     juice_burst(x, y, hit_col, flower_seed ? 4 : 6, direction + 180, 60, 1, 3, 10, 2);
     instance_destroy();
 }

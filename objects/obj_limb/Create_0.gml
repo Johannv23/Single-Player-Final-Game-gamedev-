@@ -72,4 +72,5 @@ function unequip() {
     equipped = "base";
     image_speed = 1;
     limbs_limb_abilities_reset(self);
+    limbs_limb_punch_reset(self);
 }

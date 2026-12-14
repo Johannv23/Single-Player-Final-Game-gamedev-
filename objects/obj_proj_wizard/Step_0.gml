@@ -19,6 +19,8 @@ if (!target_player) {
 }
 if (place_meeting(x, y, obj_wall)) {
     if (!target_player) wizard_proj_splash(x, y, damage);
+	var _snd = audio_play_sound(snd_proj_explode, 0, false);
+	audio_sound_gain(_snd, 2, 0);
     instance_destroy();
     exit;
 }
@@ -29,9 +31,14 @@ if (target_player) {
         p.hp -= damage;
         p.invuln = 40;
         p.hurt_flash = 12;
+		audio_play_sound(snd_player_hit, 0, false);
+		var _snd = audio_play_sound(snd_proj_explode, 0, false);
+		audio_sound_gain(_snd, 2, 0);
         instance_destroy();
     }
 } else if (instance_place(x, y, obj_enemy) != noone) {
     wizard_proj_splash(x, y, damage);
+	var _snd = audio_play_sound(snd_proj_explode, 0, false);
+	audio_sound_gain(_snd, 2, 0);
     instance_destroy();
 }

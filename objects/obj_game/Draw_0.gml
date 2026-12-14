@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // spawn warnings: a red ring that shrinks onto the spot just before the enemy appears
 for (var i = 0; i < array_length(pending); i++) {

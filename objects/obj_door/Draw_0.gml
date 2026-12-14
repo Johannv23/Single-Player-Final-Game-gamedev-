@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // Maw door (Cursed Land). Locked: dim red glow in the mouth. Open: warm light that pulses.
 var cx = (x1 + x2) / 2;

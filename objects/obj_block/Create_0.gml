@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // Cover block. Child of obj_wall, so the player and enemies collide with its footprint.
 // The art pass paints a prop over it (the "Props" layer), so the block itself is invisible.

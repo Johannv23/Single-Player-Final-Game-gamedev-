@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // End Step, so the limb sits on its slot after the player has moved this frame.
 if (!instance_exists(owner)) { instance_destroy(); exit; }

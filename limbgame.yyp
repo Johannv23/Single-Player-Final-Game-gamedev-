@@ -32,11 +32,12 @@
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
-    "IDEVersion":"2026.0.0.16",
+    "IDEVersion":"2026.1.1.34",
   },
   "name":"limbgame",
   "resources":[
     {"id":{"name":"font_square","path":"fonts/font_square/font_square.yy",},},
+    {"id":{"name":"ExternalCredits","path":"notes/ExternalCredits/ExternalCredits.yy",},},
     {"id":{"name":"obj_block","path":"objects/obj_block/obj_block.yy",},},
     {"id":{"name":"obj_camera","path":"objects/obj_camera/obj_camera.yy",},},
     {"id":{"name":"obj_crosshair","path":"objects/obj_crosshair/obj_crosshair.yy",},},
@@ -59,7 +60,7 @@
     {"id":{"name":"obj_limb_leg_r","path":"objects/obj_limb_leg_r/obj_limb_leg_r.yy",},},
     {"id":{"name":"obj_limb_ui","path":"objects/obj_limb_ui/obj_limb_ui.yy",},},
     {"id":{"name":"obj_limb","path":"objects/obj_limb/obj_limb.yy",},},
-    {"id":{"name":"obj_music_controller","path":"objects/obj_music_controller/obj_music_controller.yy",},},
+    {"id":{"name":"obj_persistent_controller","path":"objects/obj_persistent_controller/obj_persistent_controller.yy",},},
     {"id":{"name":"obj_player","path":"objects/obj_player/obj_player.yy",},},
     {"id":{"name":"obj_proj_gun","path":"objects/obj_proj_gun/obj_proj_gun.yy",},},
     {"id":{"name":"obj_proj_wizard","path":"objects/obj_proj_wizard/obj_proj_wizard.yy",},},

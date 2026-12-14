@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 if (game_paused()) exit;
 if (instance_exists(obj_game) && obj_game.wave_mode) exit;   // waves pick spawn points themselves

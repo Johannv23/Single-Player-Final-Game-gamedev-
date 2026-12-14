@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 #macro GAME_UI_TEXT_SCALE 1.32
 #macro GAME_FPS game_get_speed(gamespeed_fps)   // replaces the deprecated room_speed
@@ -361,6 +361,10 @@ function victory_draw_gui() {
 
 function player_death_draw_gui() {
     if (!instance_exists(obj_player) || !obj_player.dead) exit;
+	if (!global.death_sound) {
+		audio_play_sound(snd_youdied, 0, false);
+		global.death_sound = true;
+	}
     var gw = display_get_gui_width();
     var gh = display_get_gui_height();
     var cx = gw / 2;

@@ -1,11 +1,11 @@
 {
   "$GMObject":"",
-  "%Name":"obj_music_controller",
+  "%Name":"obj_persistent_controller",
   "eventList":[
     {"$GMEvent":"v1","%Name":"","collisionObjectId":null,"eventNum":0,"eventType":0,"isDnD":false,"name":"","resourceType":"GMEvent","resourceVersion":"2.0",},
   ],
   "managed":true,
-  "name":"obj_music_controller",
+  "name":"obj_persistent_controller",
   "overriddenProperties":[],
   "parent":{
     "name":"objects",

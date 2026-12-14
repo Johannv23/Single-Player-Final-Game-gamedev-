@@ -1,0 +1,11 @@
+{
+  "$GMNotes":"v2",
+  "%Name":"ExternalCredits",
+  "name":"ExternalCredits",
+  "parent":{
+    "name":"limbgame",
+    "path":"limbgame.yyp",
+  },
+  "resourceType":"GMNotes",
+  "resourceVersion":"2.0",
+}

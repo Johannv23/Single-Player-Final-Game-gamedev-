@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // Tall landmark: a solid block that also gives off light (see obj_lighting).
 // Left half of the room = fire brazier (orange), right half = water pool (blue).

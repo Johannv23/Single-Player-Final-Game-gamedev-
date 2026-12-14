@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // Base enemy: chase the player along an mp_grid path. Children set element, stats, and behaviour.
 move_speed = 1.0;

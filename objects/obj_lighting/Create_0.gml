@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // Lighting: the room is drawn, then multiplied by a light map.
 // The light map is the ambient colour plus soft additive circles (player, landmarks, enemies, crystals, doors).

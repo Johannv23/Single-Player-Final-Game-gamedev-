@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // Invisible spawn point - rolls every second while the player is far enough away.
 spawn_min_dist = 50;

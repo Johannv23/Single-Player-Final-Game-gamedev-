@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // Equip / loadout: limb_equip, limb_get_equipped_id, limb_loadout_apply on player.
 #macro LIMB_ARM_SCALE 0.8

@@ -12,8 +12,8 @@ x_rem = 0;              // sub-pixel remainders carried by move_collide()
 y_rem = 0;
 facing = 6;             // 0-7, one step per 45 degrees: 0 right, 2 up, 4 left, 6 down
 
-max_hp = 100;
-hp = max_hp;
+//max_hp = global.max_hp;
+//hp = global.hp;
 dead = false;
 invuln = 0;             // frames of grace after a hit
 hurt_flash = 0;

@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // Exit door. Child of obj_wall: solid while locked. obj_game calls open_door() when the room is clear.
 event_inherited();

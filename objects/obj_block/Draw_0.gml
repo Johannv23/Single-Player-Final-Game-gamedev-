@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // invisible in game; press B to see the real collision footprint
 draw_hitbox(c_aqua);

@@ -1,4 +1,4 @@
-// Limb game - by Johann Varghese, Owen and team
+// Limb game - by Johann Varghese, Owen and Ben
 
 // global.juice — obj_juice Create/Step/Draw. Calls below are what the game uses.
 //

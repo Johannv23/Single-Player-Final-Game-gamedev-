@@ -64,6 +64,7 @@ if (wave_mode && !cleared) {
             wave_i += 1;
             if (wave_i >= wave_total) {
                 cleared = true;
+				audio_play_sound(snd_level_pass, 0, false);
                 with (obj_door) open_door();
                 limb_room_complete(self);
             } else {

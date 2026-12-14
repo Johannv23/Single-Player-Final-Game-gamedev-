@@ -13,7 +13,6 @@
     {"$GMFolder":"","%Name":"music","folderPath":"folders/music.yy","name":"music","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"objects","folderPath":"folders/objects.yy","name":"objects","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"rooms","folderPath":"folders/rooms.yy","name":"rooms","resourceType":"GMFolder","resourceVersion":"2.0",},
-    {"$GMFolder":"","%Name":"Trust Me","folderPath":"folders/rooms/Trust Me.yy","name":"Trust Me","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"scripts","folderPath":"folders/scripts.yy","name":"scripts","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"sounds","folderPath":"folders/sounds.yy","name":"sounds","resourceType":"GMFolder","resourceVersion":"2.0",},
     {"$GMFolder":"","%Name":"sprites","folderPath":"folders/sprites.yy","name":"sprites","resourceType":"GMFolder","resourceVersion":"2.0",},
@@ -33,7 +32,7 @@
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
-    "IDEVersion":"2026.0.0.16",
+    "IDEVersion":"2026.1.1.34",
   },
   "name":"limbgame",
   "resources":[
@@ -97,6 +96,7 @@
     {"id":{"name":"snd_player_hit","path":"sounds/snd_player_hit/snd_player_hit.yy",},},
     {"id":{"name":"snd_proj_explode","path":"sounds/snd_proj_explode/snd_proj_explode.yy",},},
     {"id":{"name":"snd_wheel_use","path":"sounds/snd_wheel_use/snd_wheel_use.yy",},},
+    {"id":{"name":"snd_youdied","path":"sounds/snd_youdied/snd_youdied.yy",},},
     {"id":{"name":"spr_arm_default","path":"sprites/spr_arm_default/spr_arm_default.yy",},},
     {"id":{"name":"spr_arm_flower_seed","path":"sprites/spr_arm_flower_seed/spr_arm_flower_seed.yy",},},
     {"id":{"name":"spr_arm_flower","path":"sprites/spr_arm_flower/spr_arm_flower.yy",},},

@@ -63,5 +63,6 @@ limbs_step(self);
 
 if (hp <= 0) {
     hp = 0;
+	audio_play_sound(snd_youdied, 0, false);
     dead = true;
 }

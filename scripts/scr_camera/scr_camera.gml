@@ -10,8 +10,8 @@ function camera_init(o) {
     o.cam_port_w = 1280;
     o.cam_port_h = 704;
 
-    // Tune zoom with cam_view_w only - height is derived so nothing stretches.
-    o.cam_view_w = 700;
+    // Match room view (640×352) so port 1280×704 scales exactly 2× — keeps pixels sharp.
+    o.cam_view_w = 640;
     camera_sync_view_aspect(o);
 }
 

@@ -59,6 +59,12 @@
 #macro GOOP_RING_CD_FRAMES round(8 * GAME_FPS)
 #macro GOOP_RING_COL make_color_rgb(48, 210, 72)
 #macro DEFAULT_PUNCH_CD_FRAMES 14
+#macro DEFAULT_PUNCH_OUT 5
+#macro DEFAULT_PUNCH_HOLD 3
+#macro DEFAULT_PUNCH_BACK 8
+#macro DEFAULT_PUNCH_REACH 22
+#macro DEFAULT_PUNCH_DAMAGE 10
+#macro DEFAULT_PUNCH_KNOCK 8
 #macro TENTACLE_SWING_DAMAGE 16
 #macro TENTACLE_HIT_RADIUS 26
 #macro SHOCKWAVE_DAMAGE (TENTACLE_SWING_DAMAGE * 0.5)
@@ -91,6 +97,24 @@ function limbs_limb_abilities_reset(limb) {
     limb.shield_use_total = 0;
     limb.shield_cd = 0;
     limb.punch_cd = 0;
+}
+
+function limbs_limb_punch_reset(limb) {
+    limb.state = "rest";
+    limb.punch_t = 0;
+    limb.punch_dir = 0;
+    limb.punch_hit = [];
+    limb.punch_out = DEFAULT_PUNCH_OUT;
+    limb.punch_hold = DEFAULT_PUNCH_HOLD;
+    limb.punch_back = DEFAULT_PUNCH_BACK;
+    limb.punch_reach = DEFAULT_PUNCH_REACH;
+    limb.punch_damage = DEFAULT_PUNCH_DAMAGE;
+    limb.punch_knock = DEFAULT_PUNCH_KNOCK;
+}
+
+function limbs_default_punch_begin(arm, dir) {
+    limbs_limb_punch_reset(arm);
+    arm.start_punch(dir);
 }
 
 function limbs_toothpick_punch_extent(arm) {
@@ -159,7 +183,7 @@ function limbs_default_punch_step(p) {
         if (!limb_arm_slot_key_pressed(slot)) continue;
 
         var aim = limbs_aim_dir(p);
-        arm.start_punch(aim);
+        limbs_default_punch_begin(arm, aim);
         arm.punch_cd = DEFAULT_PUNCH_CD_FRAMES;
         var ax = lengthdir_x(1, aim);
         if (ax < -0.1) p.side = -1;
@@ -169,6 +193,7 @@ function limbs_default_punch_step(p) {
 
 function limbs_limb_on_equipped_id(limb, equipped_id) {
     limbs_limb_abilities_reset(limb);
+    limbs_limb_punch_reset(limb);
     switch (equipped_id) {
         case "spr_arm_gun": limb.gun_ammo = GUN_MAG_SIZE; break;
     }

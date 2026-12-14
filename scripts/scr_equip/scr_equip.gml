@@ -275,7 +275,8 @@ function limb_equip(player, slot, sprite, scale = undefined, catalog_id = undefi
     l.equipped = limb_id;
     var _quiet = variable_global_exists("limb_silent") && global.limb_silent;
     if (!_quiet) limb_play(limb_id, "equip");
-    if (!_quiet && prev_id != limb_id && limb_id != "spr_arm_default" && limb_id != "spr_leg_default" && limb_id != "base" && limb_id != "") juice_equip_fx(l);
+    var _inv = variable_global_exists("limb_inventory_paused") && global.limb_inventory_paused;
+    if (!_quiet && !_inv && prev_id != limb_id && limb_id != "spr_arm_default" && limb_id != "spr_leg_default" && limb_id != "base" && limb_id != "") juice_equip_fx(l);
     limb_loop_set(player, slot, limb_id);
     limbs_limb_on_equipped_id(l, limb_id);
     if (limb_id != "spr_arm_default" && limb_id != "spr_leg_default" && limb_id != "base" && limb_id != "") {
@@ -547,14 +548,21 @@ function limb_unlock_random(kind) {
     return pick;
 }
 
-// the reward for clearing a room: 1 arm + 1 leg. global.limb_new lists them for the on-screen banner.
+// Room clear: random arm + leg, or two random arms. global.limb_new lists them for the on-screen banner.
 function limb_unlock_room_reward() {
     limb_progress_init();
     global.limb_new = [];
-    var a = limb_unlock_random("arm");
-    var l = limb_unlock_random("leg");
-    if (a != "") array_push(global.limb_new, a);
-    if (l != "") array_push(global.limb_new, l);
+    if (random(1) < 0.5) {
+        var a = limb_unlock_random("arm");
+        var l = limb_unlock_random("leg");
+        if (a != "") array_push(global.limb_new, a);
+        if (l != "") array_push(global.limb_new, l);
+    } else {
+        repeat (2) {
+            var arm = limb_unlock_random("arm");
+            if (arm != "") array_push(global.limb_new, arm);
+        }
+    }
 }
 
 function limb_progress_save(player) {

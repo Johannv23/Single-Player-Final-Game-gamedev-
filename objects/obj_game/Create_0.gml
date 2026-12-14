@@ -33,7 +33,7 @@ max_alive = waves_max_alive(room);
 hp_mult = waves_hp_mult(room);     // enemies get tougher as you collect limbs
 reward_given = false;
 reward_t = 0;                      // frames the "new limbs" banner stays up
-if (room == rm_room_0) limb_progress_reset();   // first room = a fresh run
+if (room == room_intro) limb_progress_reset();   // first room in order = fresh run
 limb_progress_init();
 cleared = false;
 

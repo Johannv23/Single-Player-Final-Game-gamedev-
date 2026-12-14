@@ -37,7 +37,9 @@ for (var i = array_length(pending) - 1; i >= 0; i--) {
     if (p.t <= 0 && instance_number(obj_enemy) >= max_alive) p.t = 1;   // full: wait for a free slot
     if (p.t <= 0) {
         var _e = instance_create_layer(p.x, p.y, "Instances", p.obj);
-        if (wave_mode && hp_mult != 1) { _e.max_hp = round(_e.max_hp * hp_mult); _e.hp = _e.max_hp; }
+        _e.max_hp = max(1, round(_e.max_hp * ENEMY_HP_SCALE));
+        if (wave_mode && hp_mult != 1) _e.max_hp = max(1, round(_e.max_hp * hp_mult));
+        _e.hp = _e.max_hp;
         array_delete(pending, i, 1);
     }
 }

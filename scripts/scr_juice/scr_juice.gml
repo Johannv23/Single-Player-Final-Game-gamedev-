@@ -160,12 +160,23 @@ function juice_enemy_death(_e, _col, _dir) {
         _e.image_xscale * 1.2, _e.image_yscale * 1.2, _e.image_angle, c_white, 14, true, false);
     juice_shake(0.2);
     juice_hitstop(3);
-    // last enemy of the wave -> slow-mo finisher
-    if (instance_number(obj_enemy) <= 1) {
+    // last enemy of the wave (none left to spawn) -> slow-mo finisher
+    if (juice_enemy_death_wave_finisher()) {
         juice_slow(44);
         juice_flash(c_white, 0.35);
         juice_shake(0.15);
     }
+}
+
+function juice_enemy_death_wave_finisher() {
+    if (!instance_exists(obj_game)) return instance_number(obj_enemy) <= 1;
+    var g = obj_game;
+    if (instance_number(obj_enemy) > 1) return false;
+    if (g.wave_mode) {
+        if (array_length(g.wave_queue) > 0) return false;
+        if (array_length(g.pending) > 0) return false;
+    }
+    return true;
 }
 
 // a limb was just equipped
@@ -186,10 +197,19 @@ function juice_equip_fx(_limb) {
 
 function juice_step() {
     if (!juice_ready()) return;
-    if (variable_global_exists("limb_inventory_paused") && global.limb_inventory_paused) return;
     var j = global.juice;
+    var inv_pause = variable_global_exists("limb_inventory_paused") && global.limb_inventory_paused;
 
     if (j.hitstop_cd > 0) j.hitstop_cd -= 1;
+
+    // full-screen flash must decay even during shift-inventory (step used to bail out and leave flash stuck)
+    j.flash_a = max(0, j.flash_a - 0.035);
+
+    if (inv_pause) {
+        j.slow_t = 0;
+        j.slow_skip = false;
+        return;
+    }
 
     // hit-stop freezes everything (including the effects themselves)
     if (j.hitstop > 0) { j.hitstop -= 1; return; }
@@ -204,8 +224,6 @@ function juice_step() {
     var sh = j.trauma * j.trauma * JUICE_MAX_SHAKE;
     j.shake_x = round(random_range(-sh, sh));
     j.shake_y = round(random_range(-sh, sh));
-
-    j.flash_a = max(0, j.flash_a - 0.035);
 
     // particles
     for (var i = array_length(j.parts) - 1; i >= 0; i--) {

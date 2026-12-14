@@ -17,7 +17,7 @@ if (!target_player) {
     life -= 1;
     if (life <= 0) instance_destroy();
 }
-if (place_meeting(x, y, obj_wall)) {
+if (proj_meeting_stop_wall(x, y)) {
     if (!target_player) wizard_proj_splash(x, y, damage);
 	var _snd = audio_play_sound(snd_proj_explode, 0, false);
 	audio_sound_gain(_snd, 2, 0);

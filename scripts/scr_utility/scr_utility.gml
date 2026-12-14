@@ -11,6 +11,8 @@
 #macro SPAWN_CHANCE_WATER ((SPAWN_CHANCE_ELEMENT) * (1 - SPAWN_ELEMENT_FIRE_CHANCE))
 #macro SPAWN_RATE_TIER_SEC 15
 #macro SPAWN_RATE_STEP 1.1
+#macro ENEMY_HP_SCALE 0.5
+#macro ENEMY_SPAWN_COUNT 2   // each spawn slot places this many enemies
 
 function game_set_font() {
     draw_set_font(font_square);
@@ -33,6 +35,22 @@ function draw_hitbox(col) {
     draw_set_alpha(1);
     draw_rectangle(bbox_left, bbox_top, bbox_right, bbox_bottom, true);
     draw_set_color(c_white);
+}
+
+// Projectiles pass through cover / landmarks; still stop on real walls (and other obj_wall children).
+function proj_meeting_stop_wall(_x, _y) {
+    var list = ds_list_create();
+    var n = collision_point_list(_x, _y, obj_wall, false, true, list, false);
+    var stop = false;
+    for (var i = 0; i < n; i++) {
+        var w = list[| i];
+        if (w.object_index != obj_block && w.object_index != obj_landmark) {
+            stop = true;
+            break;
+        }
+    }
+    ds_list_destroy(list);
+    return stop;
 }
 
 // Sub-pixel movement + pixel-step collision against obj_wall (the professor's move_collide).
@@ -135,6 +153,9 @@ function debug_draw_solids() {
 // Rooms listed here run fixed waves (next wave starts once the last enemy dies, door opens after the final one).
 // Rooms not listed keep the old endless random spawns. Default limbs (punch = 10 dmg): grunt 18 hp, fire 60 hp.
 function wave_make(grunts, fires, waters = 0) {
+    grunts *= ENEMY_SPAWN_COUNT;
+    fires *= ENEMY_SPAWN_COUNT;
+    waters *= ENEMY_SPAWN_COUNT;
     var a = [];
     repeat (grunts) array_push(a, obj_enemy_grunt);
     repeat (fires) array_push(a, obj_enemy_fire);
@@ -143,27 +164,36 @@ function wave_make(grunts, fires, waters = 0) {
     return a;
 }
 
-// Difficulty curve. You gain 1 arm + 1 leg per cleared room, so each room gets more (and tougher) enemies:
-//   room 1: default limbs only            -> small waves, base hp
-//   room 2: +1 arm +1 leg                 -> bigger waves, 1.25x hp, 6 alive at once
-//   room 3: +2 arms +2 legs               -> bigger again, 1.5x hp, 7 alive at once, first water enemies
+// Difficulty curve (limb rewards on clear — see limb_unlock_room_reward).
+// Enemy art progression: grunts only -> fire (room_1 wave 2+) -> water from room_3 only.
+// Wave count: intro 1, room_1–2 have 2, room_3 has 3, room_4+ have 4.
 function waves_for_room(rm) {
-    if (rm == rm_room_0) return [wave_make(3, 0), wave_make(4, 0), wave_make(3, 1)];
-    if (rm == rm_room_1) return [wave_make(5, 0), wave_make(6, 1), wave_make(5, 2), wave_make(6, 3)];
-    if (rm == rm_room_2) return [wave_make(6, 1), wave_make(6, 3), wave_make(5, 3, 1), wave_make(8, 4, 1)];
+    if (rm == room_intro) return [wave_make(2, 0)];
+    if (rm == room_1) return [wave_make(2, 0), wave_make(2, 1)];
+    if (rm == room_2) return [wave_make(3, 0), wave_make(2, 2)];
+    if (rm == room_3) return [wave_make(3, 0), wave_make(3, 1), wave_make(2, 1, 1)];
+    if (rm == room_4) return [wave_make(3, 0), wave_make(3, 2), wave_make(2, 2, 1), wave_make(2, 3, 1)];
+    if (rm == room_5) return [wave_make(4, 0), wave_make(3, 2), wave_make(3, 3, 1), wave_make(2, 4, 2)];
     return undefined;
 }
 
 function waves_hp_mult(rm) {
-    if (rm == rm_room_1) return 1.25;
-    if (rm == rm_room_2) return 1.5;
+    if (rm == room_2) return 1.15;
+    if (rm == room_3) return 1.25;
+    if (rm == room_4) return 1.35;
+    if (rm == room_5) return 1.5;
     return 1;
 }
 
 function waves_max_alive(rm) {
-    if (rm == rm_room_1) return 6;
-    if (rm == rm_room_2) return 7;
+    if (rm == room_2 || rm == room_3) return 6;
+    if (rm == room_4 || rm == room_5) return 7;
     return 5;
+}
+
+// Water enemies: wave tables only from room_3; block endless spawns in intro / room_1 / room_2.
+function campaign_water_unlocked() {
+    return (room == room_3 || room == room_4 || room == room_5);
 }
 
 // returns something with .x / .y, or undefined if nothing is free. If the room has an eye, everything spawns around it.
